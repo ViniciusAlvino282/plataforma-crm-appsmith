@@ -1,6 +1,6 @@
 {
   "gitSyncId": "6afa7f75524496b7e04efa68_23a0527a-9259-4a51-8042-26d4629f99e5",
-  "id": "Page1_Update_public_produtos1",
+  "id": "Dashboard_Update_public_produtos1",
   "pluginId": "postgres-plugin",
   "pluginType": "DB",
   "unpublishedAction": {
@@ -28,7 +28,7 @@
       }
     ],
     "name": "Update_public_produtos1",
-    "pageId": "Page1",
+    "pageId": "Dashboard",
     "runBehaviour": "MANUAL",
     "userSetOnLoad": false
   }

@@ -7,9 +7,10 @@
   "collapseInvisibleWidgets": true,
   "color": "#F1DEFF",
   "evaluationVersion": 2,
+  "icon": "diamond",
   "pages": [
     {
-      "id": "Page1",
+      "id": "Dashboard",
       "isDefault": true
     }
   ],

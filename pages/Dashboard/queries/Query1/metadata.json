@@ -1,16 +1,16 @@
 {
-  "gitSyncId": "6afa7f75524496b7e04efa68_3b7b7798-e64b-4321-b5d4-caac54824fbc",
-  "id": "Page1_Total_record_public_produtos1",
+  "gitSyncId": "6afa7f75524496b7e04efa68_b44cf27e-7602-4b9e-8fcd-9bc40af9032c",
+  "id": "Dashboard_Query1",
   "pluginId": "postgres-plugin",
   "pluginType": "DB",
   "unpublishedAction": {
     "actionConfiguration": {
-      "body": "SELECT COUNT(*) from public.produtos where nome ilike '%{{Table1.searchText}}%';",
+      "body": "SELECT *\nFROM alunos\nLIMIT 10;",
       "encodeParamsToggle": true,
       "paginationType": "NONE",
       "pluginSpecifiedTemplates": [
         {
-          "value": false
+          "value": true
         }
       ],
       "timeoutInMillisecond": 10000
@@ -22,13 +22,9 @@
       "name": "Vinicius Alvino",
       "pluginId": "postgres-plugin"
     },
-    "dynamicBindingPathList": [
-      {
-        "key": "body"
-      }
-    ],
-    "name": "Total_record_public_produtos1",
-    "pageId": "Page1",
+    "dynamicBindingPathList": [],
+    "name": "Query1",
+    "pageId": "Dashboard",
     "runBehaviour": "MANUAL",
     "userSetOnLoad": false
   }

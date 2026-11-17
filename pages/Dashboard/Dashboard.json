@@ -1,11 +1,12 @@
 {
   "gitSyncId": "6afa7f75524496b7e04efa68_b8ad9c9e-419d-4cb9-bb7f-cc712618e128",
   "unpublishedPage": {
+    "customSlug": "",
     "layouts": [
       {
         "dsl": {
           "backgroundColor": "none",
-          "bottomRow": 380,
+          "bottomRow": 1520,
           "canExtend": true,
           "containerStyle": "none",
           "detachFromLayout": true,
@@ -26,7 +27,7 @@
         }
       }
     ],
-    "name": "Page1",
-    "slug": "page1"
+    "name": "Dashboard",
+    "slug": "dashboard"
   }
 }

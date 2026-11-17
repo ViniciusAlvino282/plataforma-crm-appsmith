@@ -1,9 +1,9 @@
 {
   "gitSyncId": "6afa7f75524496b7e04efa68_22563de9-dec3-4f7a-b04f-7ed51afa8006",
-  "id": "Page1_JSObject1",
+  "id": "Dashboard_JSObject1",
   "unpublishedCollection": {
     "name": "JSObject1",
-    "pageId": "Page1",
+    "pageId": "Dashboard",
     "pluginId": "js-plugin",
     "pluginType": "JS",
     "variables": [
