@@ -1,6 +1,6 @@
 {
   "gitSyncId": "6afa7f75524496b7e04efa68_4be313ea-4df2-4f4a-8de1-0ffd21abfca9",
-  "id": "Dashboard_Query2",
+  "id": "Dashboard_Q_Dashboard",
   "pluginId": "postgres-plugin",
   "pluginType": "DB",
   "unpublishedAction": {
@@ -23,7 +23,7 @@
       "pluginId": "postgres-plugin"
     },
     "dynamicBindingPathList": [],
-    "name": "Query2",
+    "name": "Q_Dashboard",
     "pageId": "Dashboard",
     "runBehaviour": "MANUAL",
     "userSetOnLoad": false

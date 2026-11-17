@@ -1,0 +1,29 @@
+select
+    a.id,
+    a.nome,
+    a.email,
+    a.telefone,
+    c.nome as curso,
+    t.nome as turma,
+    coalesce(pa.status, m.status, 'sem_status') as status,
+    pa.termina_em
+from public.alunos a
+left join lateral (
+    select m.*
+    from public.matriculas m
+    where m.aluno_id = a.id
+    order by m.created_at desc
+    limit 1
+) m on true
+left join public.cursos c
+    on c.id = m.curso_id
+left join public.turmas t
+    on t.id = m.turma_id
+left join lateral (
+    select p.*
+    from public.periodos_acesso p
+    where p.aluno_id = a.id
+    order by p.termina_em desc nulls last
+    limit 1
+) pa on true
+order by a.nome;

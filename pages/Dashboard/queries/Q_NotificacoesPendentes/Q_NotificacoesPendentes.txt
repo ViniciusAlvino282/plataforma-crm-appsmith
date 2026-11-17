@@ -1,0 +1,3 @@
+select *
+from public.vw_notificacoes_pendentes
+order by agendada_para;

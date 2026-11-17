@@ -1,3 +1,0 @@
-SELECT *
-FROM alunos
-LIMIT 10;

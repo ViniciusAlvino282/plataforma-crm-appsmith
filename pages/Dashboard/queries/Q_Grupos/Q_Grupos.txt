@@ -1,0 +1,12 @@
+select
+    g.id,
+    g.nome,
+    g.ativo,
+    g.autorizado,
+    g.disponivel_no_whatsapp,
+    g.modo_operacao,
+    t.nome as turma
+from public.grupos_whatsapp g
+left join public.turmas t
+    on t.id = g.turma_id
+order by g.nome;

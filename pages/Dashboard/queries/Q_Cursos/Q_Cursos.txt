@@ -1,0 +1,17 @@
+select
+    c.id,
+    c.nome,
+    c.descricao,
+    c.formato,
+    c.ativo,
+    count(distinct t.id)::int as quantidade_turmas
+from public.cursos c
+left join public.turmas t
+    on t.curso_id = c.id
+group by
+    c.id,
+    c.nome,
+    c.descricao,
+    c.formato,
+    c.ativo
+order by c.nome;
