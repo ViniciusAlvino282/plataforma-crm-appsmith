@@ -1,1 +1,0 @@
-SELECT COUNT(*) from public.produtos where nome ilike '%{{Table1.searchText}}%';

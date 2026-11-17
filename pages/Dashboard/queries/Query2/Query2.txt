@@ -1,0 +1,61 @@
+select
+  (select count(*) from public.alunos) as alunos,
+  (select count(*) from public.cursos where ativo = true) as cursos,
+  (select count(*) from public.turmas) as turmas,
+  (select count(*) from public.matriculas) as matriculas,
+  (select count(*) from public.vw_pagamentos_pendentes) as pagamentos_pendentes,
+  (select count(*) from public.vw_matriculas_solicitadas) as matriculas_solicitadas,
+  (select count(*) from public.vw_acessos_proximos_vencimento) as acessos_proximos_vencimento,
+  (select count(*) from public.vw_acessos_vencidos) as acessos_vencidos,
+  (select count(*) from public.vw_remocoes_pendentes) as remocoes_pendentes,
+  (select count(*) from public.vw_notificacoes_pendentes) as notificacoes_pendentes;
+
+-- Q_Alunos
+select a.id, a.nome, a.email, a.telefone,
+       c.nome as curso, t.nome as turma,
+       coalesce(pa.status, m.status, 'sem_status') as status,
+       pa.termina_em
+from public.alunos a
+left join lateral (
+  select m.* from public.matriculas m
+  where m.aluno_id = a.id
+  order by m.created_at desc limit 1
+) m on true
+left join public.cursos c on c.id = m.curso_id
+left join public.turmas t on t.id = m.turma_id
+left join lateral (
+  select p.* from public.periodos_acesso p
+  where p.aluno_id = a.id
+  order by p.termina_em desc nulls last limit 1
+) pa on true
+order by a.nome;
+
+-- Q_Cursos
+select c.id, c.nome, c.descricao, c.formato, c.ativo,
+       count(distinct t.id)::int as quantidade_turmas
+from public.cursos c
+left join public.turmas t on t.curso_id = c.id
+group by c.id, c.nome, c.descricao, c.formato, c.ativo
+order by c.nome;
+
+-- Q_AcessosVencidos
+select * from public.vw_acessos_vencidos order by termina_em;
+
+-- Q_AcessosProximosVencimento
+select * from public.vw_acessos_proximos_vencimento order by termina_em;
+
+-- Q_PagamentosPendentes
+select * from public.vw_pagamentos_pendentes order by registrado_em desc;
+
+-- Q_Grupos
+select g.id, g.nome, g.ativo, g.autorizado, g.disponivel_no_whatsapp,
+       g.modo_operacao, t.nome as turma
+from public.grupos_whatsapp g
+left join public.turmas t on t.id = g.turma_id
+order by g.nome;
+
+-- Q_NotificacoesPendentes
+select * from public.vw_notificacoes_pendentes order by agendada_para;
+
+-- Q_RemocoesPendentes
+select * from public.vw_remocoes_pendentes order by entrou_em;
