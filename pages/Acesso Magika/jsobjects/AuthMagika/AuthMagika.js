@@ -58,7 +58,10 @@ export default {
     }
     if (!accessToken) return { local: true, remoto: false };
     try {
-      await Q_Auth_Logout.run({ accessToken });
+      const retorno = await Q_Auth_Logout.run({ accessToken });
+      if (retorno && typeof retorno === "object" && (retorno.code || retorno.error)) {
+        throw new Error("O logout remoto foi rejeitado");
+      }
       return { local: true, remoto: true };
     } catch (_) {
       this.erro = "Sessão local encerrada. Não foi possível confirmar o logout remoto.";
