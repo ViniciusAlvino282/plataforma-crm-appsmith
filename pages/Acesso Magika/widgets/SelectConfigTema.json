@@ -48,15 +48,8 @@
   "tooltip": "",
   "textColor": "#26383A",
   "labelTextColor": "#26383A",
-  "options": [
-    {
-      "label": "Claro",
-      "value": "claro"
-    },
-    {
-      "label": "Escuro",
-      "value": "escuro"
-    }
-  ],
-  "defaultOptionValue": "{{CentralMagika.configuracoes ? CentralMagika.configuracoes.tema : 'claro'}}"
+  "defaultOptionValue": "{{CentralMagika.configuracoes ? CentralMagika.configuracoes.tema : 'claro'}}",
+  "sourceData": "[{\"label\":\"Claro\",\"value\":\"claro\"},{\"label\":\"Escuro\",\"value\":\"escuro\"}]",
+  "optionLabel": "label",
+  "optionValue": "value"
 }
