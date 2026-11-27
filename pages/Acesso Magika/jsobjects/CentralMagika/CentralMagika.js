@@ -58,16 +58,23 @@ export default {
       return false;
     }
     try {
-      await Q_CRM_AtualizarSistema.run({
+      const resposta = await Q_CRM_AtualizarSistema.run({
         accessToken: AuthMagika.accessToken,
         nome: valorNome,
         tema
       });
-      await this.carregar();
+      if (!resposta || typeof resposta !== "object" || resposta.code) {
+        throw new Error("Resposta de atualização inválida");
+      }
+      const carregado = await this.carregar();
+      if (!carregado) {
+        this.status = "Atualização enviada; confira a leitura antes de continuar.";
+        return false;
+      }
       this.status = "Configurações salvas com auditoria.";
       return true;
     } catch (_) {
-      this.status = "Não foi possível atualizar as configurações.";
+      this.status = "Não foi possível confirmar a atualização.";
       return false;
     }
   },
@@ -77,18 +84,43 @@ export default {
       this.status = "Teste permitido somente para operador autenticado.";
       return false;
     }
+    const acesso = AuthMagika.accessToken;
+    let falha = null;
     try {
-      // Usa os mesmos valores; esta tentativa deve falhar antes de qualquer UPDATE.
-      await Q_CRM_AtualizarSistema.run({
-        accessToken: AuthMagika.accessToken,
+      // Os valores são os mesmos. A tentativa deve ser recusada antes de executar UPDATE.
+      const resposta = await Q_CRM_AtualizarSistema.run({
+        accessToken: acesso,
         nome: this.configuracoes.nome,
         tema: this.configuracoes.tema
       });
-      this.status = "ALERTA: edição do operador não foi bloqueada.";
+      if (resposta && typeof resposta === "object" && resposta.code) falha = resposta;
+    } catch (erro) {
+      falha = erro;
+    }
+    if (acesso !== AuthMagika.accessToken || !AuthMagika.operadorOuAdmin()) {
+      this.status = "Sessão mudou durante o teste. Resultado inconclusivo.";
       return false;
-    } catch (_) {
-      this.status = "Teste aprovado: edição do operador bloqueada pelo Supabase.";
+    }
+    if (!falha) {
+      this.status = "ALERTA: a chamada não comprovou o bloqueio. Interromper homologação.";
+      return false;
+    }
+    // Só reconhecer negativa do Postgres 42501. Falha de rede ou JWT vencido não prova permissão.
+    const codigos = [
+      falha.code,
+      falha.error?.code,
+      falha.data?.code,
+      falha.response?.code,
+      falha.response?.data?.code
+    ].map(v => String(v || ""));
+    const mensagem = String(falha.message || "");
+    const bloqueioConfirmado = codigos.includes("42501") ||
+      /(?:^|[^0-9])42501(?:[^0-9]|$)/.test(mensagem);
+    if (bloqueioConfirmado) {
+      this.status = "Teste aprovado: edição negada pela RPC (PostgreSQL 42501).";
       return true;
     }
+    this.status = "Edição não confirmada, mas a causa do erro não foi validada. Consulte o Debug do Appsmith.";
+    return false;
   }
 };
