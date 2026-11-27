@@ -1,0 +1,15 @@
+-- Auditoria somente leitura: executa com o usuario REAL do datasource Appsmith.
+-- Nao retorna senhas, URLs, conexoes nem dados de alunos.
+select
+  current_user as usuario_postgresql_efetivo,
+  session_user as usuario_sessao,
+  current_setting('role', true) as configuracao_role,
+  current_setting('row_security', true) as row_security,
+  r.rolsuper as superusuario,
+  r.rolbypassrls as ignora_rls,
+  has_table_privilege(current_user, 'public.alunos', 'SELECT') as pode_ler_alunos,
+  has_table_privilege(current_user, 'public.alunos', 'UPDATE') as pode_alterar_alunos,
+  (select pg_get_userbyid(c.relowner) from pg_class c where c.oid = 'public.alunos'::regclass) as proprietario_alunos,
+  (select c.relrowsecurity from pg_class c where c.oid = 'public.alunos'::regclass) as rls_alunos_ativo
+from pg_roles r
+where r.rolname = current_user;
