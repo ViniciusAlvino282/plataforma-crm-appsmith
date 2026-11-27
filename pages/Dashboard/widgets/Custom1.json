@@ -5,13 +5,16 @@
   "borderWidth": "1",
   "bottomRow": 176,
   "boxShadow": "{{appsmith.theme.boxShadow.appBoxShadow}}",
-  "defaultModel": "{\n  \"tips\": [\n    \"Pass data to this widget in the default model field\",\n    \"Access data in the javascript file using the appsmith.model variable\",\n    \"Create events in the widget and trigger them in the javascript file using appsmith.triggerEvent('eventName')\",\n    \"Access data in CSS as var(--appsmith-model-{property-name})\"\n  ]\n}",
+  "defaultModel": "{{ ({dashboard: Q_Dashboard.data || [], students: Q_Alunos.data || [], courses: Q_Cursos.data || [], access: Q_AcessosVencidos.data || [], accessUpcoming: Q_AcessosProximosVencimento.data || [], payments: Q_PagamentosPendentes.data || [], groups: Q_Grupos.data || [], notifications: Q_NotificacoesPendentes.data || [], operations: Q_RemocoesPendentes.data || []}) }}",
   "dynamicBindingPathList": [
     {
       "key": "theme"
     },
     {
       "key": "boxShadow"
+    },
+    {
+      "key": "defaultModel"
     }
   ],
   "dynamicHeight": "FIXED",
