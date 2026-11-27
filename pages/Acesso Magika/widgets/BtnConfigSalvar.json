@@ -1,0 +1,50 @@
+{
+  "animateLoading": true,
+  "borderRadius": "{{appsmith.theme.borderRadius.appBorderRadius}}",
+  "bottomRow": 127,
+  "dynamicBindingPathList": [
+    {
+      "key": "isVisible"
+    },
+    {
+      "key": "isDisabled"
+    }
+  ],
+  "dynamicHeight": "FIXED",
+  "dynamicTriggerPathList": [
+    {
+      "key": "onClick"
+    }
+  ],
+  "fontFamily": "{{appsmith.theme.fontFamily.appFont}}",
+  "isLoading": false,
+  "isVisible": "{{AuthMagika.administrador() && !!CentralMagika.configuracoes}}",
+  "key": "mgcfgv7g",
+  "leftColumn": 10,
+  "maxDynamicHeight": 9000,
+  "minDynamicHeight": 4,
+  "mobileBottomRow": 127,
+  "mobileLeftColumn": 0,
+  "mobileRightColumn": 24,
+  "mobileTopRow": 119,
+  "needsErrorInfo": false,
+  "originalBottomRow": 127,
+  "originalTopRow": 119,
+  "parentColumnSpace": 6.84375,
+  "parentId": "0",
+  "parentRowSpace": 10,
+  "renderMode": "CANVAS",
+  "responsiveBehavior": "fill",
+  "rightColumn": 54,
+  "topRow": 119,
+  "type": "BUTTON_WIDGET",
+  "version": 1,
+  "widgetId": "mgcfgv7g",
+  "widgetName": "BtnConfigSalvar",
+  "minHeight": 4,
+  "text": "Salvar configurações",
+  "buttonColor": "#24545A",
+  "buttonVariant": "PRIMARY",
+  "isDisabled": "{{CentralMagika.carregando}}",
+  "onClick": "{{CentralMagika.salvar(InputConfigNome.text, SelectConfigTema.selectedOptionValue)}}"
+}
