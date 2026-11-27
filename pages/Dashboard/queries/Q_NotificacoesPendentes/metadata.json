@@ -25,7 +25,7 @@
     "dynamicBindingPathList": [],
     "name": "Q_NotificacoesPendentes",
     "pageId": "Dashboard",
-    "runBehaviour": "MANUAL",
-    "userSetOnLoad": false
+    "runBehaviour": "ON_PAGE_LOAD",
+    "userSetOnLoad": true
   }
 }
