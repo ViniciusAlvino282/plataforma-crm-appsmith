@@ -6,6 +6,7 @@ export default {
   mensagem: "Entre com sua conta Supabase para carregar os dados do Dashboard.",
   carregando: false,
   geracao: 0,
+  timerExpiracao: null,
 
   autenticado() {
     return Boolean(this.accessToken) && Date.now() < this.expiresAt - 30000 &&
@@ -13,6 +14,10 @@ export default {
   },
 
   limpar() {
+    if (this.timerExpiracao !== null && typeof clearTimeout === "function") {
+      clearTimeout(this.timerExpiracao);
+    }
+    this.timerExpiracao = null;
     // Identificador de geração impede que respostas HTTP atrasadas restaurem dados após o logout.
     this.geracao += 1;
     this.accessToken = null;
@@ -44,6 +49,15 @@ export default {
       if (Date.now() >= this.expiresAt - 30000) throw new Error("Sessão expirada");
       this.perfil = dados.perfil;
       this.snapshot = dados;
+      if (typeof setTimeout === "function") {
+        const demora = Math.max(0, this.expiresAt - Date.now() - 30000);
+        this.timerExpiracao = setTimeout(() => {
+          if (this.geracao === geracao) {
+            this.limpar();
+            this.mensagem = "Sessão expirada. Entre novamente.";
+          }
+        }, demora);
+      }
       this.mensagem = "Dashboard autenticado: " + dados.perfil + ".";
       return {perfil:dados.perfil};
     } catch (_) {
