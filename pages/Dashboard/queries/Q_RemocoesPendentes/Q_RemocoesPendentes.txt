@@ -1,3 +1,0 @@
-select *
-from public.vw_remocoes_pendentes
-order by entrou_em;
