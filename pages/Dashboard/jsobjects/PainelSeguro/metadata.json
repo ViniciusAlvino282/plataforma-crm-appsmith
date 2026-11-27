@@ -30,6 +30,10 @@
       {
         "name": "carregando",
         "value": "false"
+      },
+      {
+        "name": "geracao",
+        "value": "0"
       }
     ]
   }
