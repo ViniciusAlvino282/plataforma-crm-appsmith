@@ -33,7 +33,7 @@ export default {
       }
       this.accessToken = resposta.access_token;
       this.expiresAt = Date.now() + Number(resposta.expires_in) * 1000;
-      const perfil = await Q_CRM_Perfil.run();
+      const perfil = await Q_CRM_Perfil.run({ accessToken: resposta.access_token });
       const valor = typeof perfil === "string" ? perfil : perfil?.perfil;
       if (!["administrador", "operador"].includes(valor)) {
         throw new Error("Usuário sem perfil autorizado");
