@@ -6,13 +6,13 @@
       {
         "dsl": {
           "backgroundColor": "none",
-          "bottomRow": 380,
+          "bottomRow": 1750,
           "canExtend": true,
           "containerStyle": "none",
           "detachFromLayout": true,
           "dynamicBindingPathList": [],
           "leftColumn": 0,
-          "minHeight": 570,
+          "minHeight": 1600,
           "parentColumnSpace": 1,
           "parentRowSpace": 1,
           "rightColumn": 1224,
