@@ -4,6 +4,9 @@
   "bottomRow": 47,
   "dynamicBindingPathList": [
     {
+      "key": "text"
+    },
+    {
       "key": "isDisabled"
     }
   ],
@@ -39,9 +42,9 @@
   "widgetId": "mgb54a39f2",
   "widgetName": "BtnEntrar",
   "minHeight": 4,
-  "text": "Entrar",
+  "text": "{{AuthMagika.operadorOuAdmin() ? 'Sair' : 'Entrar'}}",
   "buttonColor": "#24545A",
   "buttonVariant": "PRIMARY",
-  "isDisabled": "{{!InputEmail.isValid || !InputSenha.text}}",
-  "onClick": "{{CentralMagika.limpar(); AuthMagika.entrar(InputEmail.text, InputSenha.text).then(async ({perfil}) => { showAlert('Login autorizado: '+perfil,'success'); await CentralMagika.carregar(); }).catch(() => showAlert('Falha ao entrar. Confira as informações na tela.', 'error'))}}"
+  "isDisabled": "{{AuthMagika.operadorOuAdmin() ? false : (!InputEmail.isValid || !InputSenha.text)}}",
+  "onClick": "{{(async () => {\n  if (AuthMagika.operadorOuAdmin()) {\n    const resultado = await AuthMagika.sair();\n    await resetWidget(\"InputSenha\", true);\n    showAlert(resultado.remoto ? \"Sessão encerrada.\" : \"Acesso local encerrado; logout remoto não confirmado.\",\n      resultado.remoto ? \"success\" : \"warning\");\n    return;\n  }\n  try {\n    CentralMagika.limpar();\n    const resultado = await AuthMagika.entrar(InputEmail.text, InputSenha.text);\n    await resetWidget(\"InputSenha\", true);\n    await CentralMagika.carregar();\n    showAlert(\"Login autorizado: \" + resultado.perfil, \"success\");\n  } catch (_) {\n    await resetWidget(\"InputSenha\", true);\n    showAlert(\"Não foi possível autenticar ou autorizar.\", \"error\");\n  }\n})()}}"
 }
