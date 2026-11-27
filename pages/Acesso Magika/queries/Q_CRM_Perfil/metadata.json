@@ -20,7 +20,7 @@
       "headers": [
         {
           "key": "Authorization",
-          "value": "Bearer {{AuthMagika.accessToken}}"
+          "value": "Bearer {{this.params.accessToken}}"
         },
         {
           "key": "apikey",
