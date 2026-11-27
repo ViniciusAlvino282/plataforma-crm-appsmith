@@ -1,0 +1,50 @@
+{
+  "animateLoading": true,
+  "borderRadius": "{{appsmith.theme.borderRadius.appBorderRadius}}",
+  "bottomRow": 30,
+  "dynamicBindingPathList": [
+    {
+      "key": "isVisible"
+    },
+    {
+      "key": "isDisabled"
+    }
+  ],
+  "dynamicHeight": "FIXED",
+  "dynamicTriggerPathList": [
+    {
+      "key": "onClick"
+    }
+  ],
+  "fontFamily": "{{appsmith.theme.fontFamily.appFont}}",
+  "isLoading": false,
+  "isVisible": "{{!!PainelSeguro.accessToken}}",
+  "key": "ms6logout15",
+  "leftColumn": 17,
+  "maxDynamicHeight": 9000,
+  "minDynamicHeight": 4,
+  "mobileBottomRow": 30,
+  "mobileLeftColumn": 0,
+  "mobileRightColumn": 24,
+  "mobileTopRow": 24,
+  "needsErrorInfo": false,
+  "originalBottomRow": 30,
+  "originalTopRow": 24,
+  "parentColumnSpace": 6.84375,
+  "parentId": "0",
+  "parentRowSpace": 10,
+  "renderMode": "CANVAS",
+  "responsiveBehavior": "fill",
+  "rightColumn": 47,
+  "topRow": 24,
+  "type": "BUTTON_WIDGET",
+  "version": 1,
+  "widgetId": "ms6logout15",
+  "widgetName": "BtnPainelSair",
+  "minHeight": 4,
+  "text": "Sair do painel",
+  "buttonColor": "#24545A",
+  "buttonVariant": "PRIMARY",
+  "isDisabled": "{{PainelSeguro.carregando}}",
+  "onClick": "{{PainelSeguro.sair().then(() => resetWidget('InputPainelSenha', true))}}"
+}
