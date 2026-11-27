@@ -11,7 +11,7 @@
           "value": "application/json"
         }
       ],
-      "body": "{\"p_nome\":\"{{this.params.nome}}\",\"p_tema\":\"{{this.params.tema}}\"}",
+      "body": "{\"p_nome\":\"{{this.params.nome}}\",\"p_tema\":\"{{this.params.tema}}\"}\n",
       "bodyFormData": [],
       "encodeParamsToggle": true,
       "formData": {
