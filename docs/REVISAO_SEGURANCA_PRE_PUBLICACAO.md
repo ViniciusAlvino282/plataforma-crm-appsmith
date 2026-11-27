@@ -50,3 +50,17 @@ Inspeção SQL somente leitura do projeto Supabase:
 O token no JSObject está em memória, mas a resposta da query de login do Appsmith pode permanecer acessível no runtime/debug. Apagar a propriedade local não garante remoção dessa resposta nem revogação imediata dos JWTs já emitidos. O logout do Supabase revoga tokens de atualização da sessão; JWTs existentes podem continuar válidos até expirar. Revisar arquitetura de autenticação antes de publicar dados reais.
 
 Esta revisão não executou alteração de grants, policies, chaves, usuários ou senhas no banco.
+
+## Evidência complementar — 27/11/2026: papel efetivo Appsmith
+
+Consulta somente leitura em `pg_stat_activity` mostrou **13 conexões `Appsmith JDBC Driver` autenticadas como `postgres`**, em estado `idle`, no banco do projeto. Foi confirmado anteriormente em `pg_roles` que `postgres` possui `rolbypassrls=true`.
+
+Isso constitui evidência operacional de que o Appsmith tem acesso ao PostgreSQL usando o papel `postgres`, que pode ignorar RLS. O vínculo exato com o datasource denominado `Vinicius Alvino` ainda deve ser corroborado diretamente na query manual `Dashboard/Q_AuditarConexaoPG`, pois `pg_stat_activity` associa conexões ao driver, não ao nome interno do datasource.
+
+**Bloqueador crítico:** substituir a credencial superprivilegiada e restringir o acesso ao Dashboard antes de compartilhar o aplicativo. Não publicar ou fazer merge enquanto isso estiver pendente.
+
+### Diagnóstico disponível no Appsmith
+
+Foi adicionada à branch a consulta manual `Q_AuditarConexaoPG`, em `Dashboard → Queries`, com um único `SELECT` sem dados pessoais. Ela retorna `usuario_postgresql_efetivo`, `usuario_sessao`, `ignora_rls`, privilégios de leitura/alteração de `alunos` e o proprietário da tabela. O SQL foi verificado no editor do Supabase, mas sua execução *dentro do Appsmith* ainda está pendente.
+
+**Critério de segurança:** o resultado esperado após remediação é um papel de leitura mínima, sem `BYPASSRLS`, sem privilégios de escrita e com autorização explícita para cada conjunto de dados. Evitar substituir diretamente a senha ou grants do papel `postgres` sem planejar o impacto em outros serviços.
