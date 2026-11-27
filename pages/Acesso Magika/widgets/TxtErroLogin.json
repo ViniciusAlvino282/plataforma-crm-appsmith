@@ -1,0 +1,43 @@
+{
+  "animateLoading": true,
+  "borderRadius": "{{appsmith.theme.borderRadius.appBorderRadius}}",
+  "bottomRow": 57,
+  "dynamicBindingPathList": [
+    {
+      "key": "text"
+    }
+  ],
+  "dynamicHeight": "FIXED",
+  "dynamicTriggerPathList": [],
+  "fontFamily": "{{appsmith.theme.fontFamily.appFont}}",
+  "isLoading": false,
+  "isVisible": true,
+  "key": "mgt94a0ee1",
+  "leftColumn": 10,
+  "maxDynamicHeight": 9000,
+  "minDynamicHeight": 4,
+  "mobileBottomRow": 57,
+  "mobileLeftColumn": 0,
+  "mobileRightColumn": 24,
+  "mobileTopRow": 49,
+  "needsErrorInfo": false,
+  "originalBottomRow": 57,
+  "originalTopRow": 49,
+  "parentColumnSpace": 6.84375,
+  "parentId": "0",
+  "parentRowSpace": 10,
+  "renderMode": "CANVAS",
+  "responsiveBehavior": "fill",
+  "rightColumn": 54,
+  "topRow": 49,
+  "type": "TEXT_WIDGET",
+  "version": 1,
+  "widgetId": "mgt94a0ee1",
+  "widgetName": "TxtErroLogin",
+  "minHeight": 4,
+  "text": "{{AuthMagika.erro || ''}}",
+  "fontSize": "0.875rem",
+  "fontStyle": "NORMAL",
+  "textColor": "#A64F49",
+  "textAlign": "LEFT"
+}

@@ -2,15 +2,17 @@ export default {
   accessToken: null,
   expiresAt: 0,
   perfil: null,
+  erro: "",
 
   limpar() {
     this.accessToken = null;
     this.expiresAt = 0;
     this.perfil = null;
+    this.erro = "";
   },
 
   autenticado() {
-    return Boolean(this.accessToken) && Date.now() &lt; this.expiresAt - 30000;
+    return Boolean(this.accessToken) && Date.now() < this.expiresAt - 30000;
   },
 
   administrador() {
@@ -40,7 +42,8 @@ export default {
       return { perfil: valor };
     } catch (_erro) {
       this.limpar();
-      throw new Error("Não foi possível autenticar e autorizar este usuário");
+      this.erro = "Não foi possível autenticar ou autorizar esta conta.";
+      throw new Error(this.erro);
     }
   },
 
