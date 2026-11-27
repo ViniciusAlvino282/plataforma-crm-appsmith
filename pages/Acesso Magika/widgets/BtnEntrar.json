@@ -43,5 +43,5 @@
   "buttonColor": "#24545A",
   "buttonVariant": "PRIMARY",
   "isDisabled": "{{!InputEmail.isValid || !InputSenha.text}}",
-  "onClick": "{{AuthMagika.entrar(InputEmail.text, InputSenha.text)}}"
+  "onClick": "{{AuthMagika.entrar(InputEmail.text, InputSenha.text).then(({perfil}) => showAlert('Login autorizado: ' + perfil, 'success')).catch(() => showAlert('Falha no login. Verifique a mensagem abaixo.', 'error'))}}"
 }
