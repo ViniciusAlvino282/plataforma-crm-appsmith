@@ -5,7 +5,7 @@
   "pluginType": "DB",
   "unpublishedAction": {
     "actionConfiguration": {
-      "body": "select\n  (select count(*) from public.alunos) as alunos,\n  (select count(*) from public.cursos where ativo = true) as cursos,\n  (select count(*) from public.turmas) as turmas,\n  (select count(*) from public.matriculas) as matriculas,\n  (select count(*) from public.vw_pagamentos_pendentes) as pagamentos_pendentes,\n  (select count(*) from public.vw_matriculas_solicitadas) as matriculas_solicitadas,\n  (select count(*) from public.vw_acessos_proximos_vencimento) as acessos_proximos_vencimento,\n  (select count(*) from public.vw_acessos_vencidos) as acessos_vencidos,\n  (select count(*) from public.vw_remocoes_pendentes) as remocoes_pendentes,\n  (select count(*) from public.vw_notificacoes_pendentes) as notificacoes_pendentes;",
+      "body": "select\n  (select count(*) from public.alunos) as alunos,\n  (select count(*) from public.cursos where ativo = true) as cursos,\n  (select count(*) from public.turmas) as turmas,\n  (select count(*) from public.matriculas) as matriculas,\n  (select count(*) from public.vw_pagamentos_pendentes) as pagamentos_pendentes,\n  (select count(*) from public.vw_matriculas_solicitadas) as matriculas_solicitadas,\n  (select count(*) from public.vw_acessos_proximos_vencimento) as acessos_proximos_vencimento,\n  (select count(*) from public.vw_acessos_vencidos) as acessos_vencidos,\n  (select count(*) from public.vw_remocoes_pendentes) as remocoes_pendentes,\n  (select count(*) from public.vw_notificacoes_pendentes) as notificacoes_pendentes;\n",
       "encodeParamsToggle": true,
       "paginationType": "NONE",
       "pluginSpecifiedTemplates": [
