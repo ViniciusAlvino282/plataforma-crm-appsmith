@@ -1,0 +1,24 @@
+{
+  "gitSyncId": "6b08f42f5f8a097fcfb1749c_7099377c-330d-46ad-912c-580d60c5fe09",
+  "id": "Acesso Magika_AuthMagika",
+  "unpublishedCollection": {
+    "name": "AuthMagika",
+    "pageId": "Acesso Magika",
+    "pluginId": "js-plugin",
+    "pluginType": "JS",
+    "variables": [
+      {
+        "name": "accessToken",
+        "value": "null"
+      },
+      {
+        "name": "expiresAt",
+        "value": "0"
+      },
+      {
+        "name": "perfil",
+        "value": "null"
+      }
+    ]
+  }
+}

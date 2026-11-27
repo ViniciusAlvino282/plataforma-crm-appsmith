@@ -1,7 +1,7 @@
 {
   "appIsExample": false,
   "appLayout": {
-    "type": "FLUID"
+    "type": "MOBILE"
   },
   "applicationVersion": 2,
   "collapseInvisibleWidgets": true,
@@ -12,9 +12,13 @@
     {
       "id": "Dashboard",
       "isDefault": true
+    },
+    {
+      "id": "Acesso Magika",
+      "isDefault": false
     }
   ],
   "unpublishedAppLayout": {
-    "type": "FLUID"
+    "type": "MOBILE"
   }
 }
