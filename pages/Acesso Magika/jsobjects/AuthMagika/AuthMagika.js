@@ -48,7 +48,21 @@ export default {
   },
 
   async sair() {
+    const accessToken = this.accessToken;
+    // Bloqueia imediatamente o acesso local, mesmo se a rede estiver indisponível.
     this.limpar();
-    return true;
+    try {
+      if (typeof CentralMagika !== "undefined") CentralMagika.limpar();
+    } catch (_) {
+      // Não permitir que uma falha de limpeza auxiliar retenha a sessão local.
+    }
+    if (!accessToken) return { local: true, remoto: false };
+    try {
+      await Q_Auth_Logout.run({ accessToken });
+      return { local: true, remoto: true };
+    } catch (_) {
+      this.erro = "Sessão local encerrada. Não foi possível confirmar o logout remoto.";
+      return { local: true, remoto: false };
+    }
   }
 };
