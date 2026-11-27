@@ -24,6 +24,10 @@ export default {
       const accessToken = AuthMagika.accessToken;
       const config = await Q_CRM_ConsultarSistema.run({ accessToken });
       const bots = await Q_CRM_ListarBots.run({ accessToken });
+      if (AuthMagika.accessToken !== accessToken || !AuthMagika.operadorOuAdmin()) {
+        this.limpar();
+        return false;
+      }
       if (!config || Array.isArray(config) || typeof config !== "object") {
         throw new Error("Configuração inesperada");
       }
@@ -36,6 +40,10 @@ export default {
         } catch (_) {
           this.auditoria = [];
         }
+      }
+      if (AuthMagika.accessToken !== accessToken || !AuthMagika.operadorOuAdmin()) {
+        this.limpar();
+        return false;
       }
       this.status = "Configurações carregadas para: " + AuthMagika.perfil + ".";
       return true;
