@@ -80,3 +80,37 @@ test("logout: falha de rede remove sessao local e indica limite remoto", async (
   assert.equal(a.accessToken, null);
   assert.match(a.erro, /remoto/);
 });
+
+test("logout: resposta estruturada de erro nao e sucesso remoto", async () => {
+  const a = carregar("AuthMagika", {
+    Q_Auth_Logout: { run: async () => ({ code: "invalid_request" }) },
+    CentralMagika: { limpar: () => {} },
+    Q_Auth_Login: { run: async () => ({}) },
+    Q_CRM_Perfil: { run: async () => "operador" }
+  });
+  a.accessToken = "token-ficticio";
+  assert.deepEqual(await a.sair(), { local: true, remoto: false });
+  assert.equal(a.accessToken, null);
+});
+
+test("consulta iniciada antes do logout nao restaura os dados sensiveis", async () => {
+  let liberar;
+  const pendente = new Promise(resolve => { liberar = resolve; });
+  const auth = {
+    perfil: "operador", accessToken: "token-ficticio",
+    operadorOuAdmin: () => auth.accessToken !== null,
+    administrador: () => false
+  };
+  const central = carregar("CentralMagika", {
+    AuthMagika: auth,
+    Q_CRM_AtualizarSistema: { run: async () => ({}) },
+    Q_CRM_ConsultarSistema: { run: async () => ({ nome: "MAGIKA CRM" }) },
+    Q_CRM_ListarBots: { run: async () => { await pendente; return []; } },
+    Q_CRM_ConsultarAuditoria: { run: async () => [] }
+  });
+  const execucao = central.carregar();
+  auth.accessToken = null;
+  liberar();
+  assert.equal(await execucao, false);
+  assert.equal(central.configuracoes, null);
+});
