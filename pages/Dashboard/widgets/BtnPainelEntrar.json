@@ -1,0 +1,50 @@
+{
+  "animateLoading": true,
+  "borderRadius": "{{appsmith.theme.borderRadius.appBorderRadius}}",
+  "bottomRow": 30,
+  "dynamicBindingPathList": [
+    {
+      "key": "isVisible"
+    },
+    {
+      "key": "isDisabled"
+    }
+  ],
+  "dynamicHeight": "FIXED",
+  "dynamicTriggerPathList": [
+    {
+      "key": "onClick"
+    }
+  ],
+  "fontFamily": "{{appsmith.theme.fontFamily.appFont}}",
+  "isLoading": false,
+  "isVisible": "{{!PainelSeguro.autenticado()}}",
+  "key": "ms6login14",
+  "leftColumn": 17,
+  "maxDynamicHeight": 9000,
+  "minDynamicHeight": 4,
+  "mobileBottomRow": 30,
+  "mobileLeftColumn": 0,
+  "mobileRightColumn": 24,
+  "mobileTopRow": 24,
+  "needsErrorInfo": false,
+  "originalBottomRow": 30,
+  "originalTopRow": 24,
+  "parentColumnSpace": 6.84375,
+  "parentId": "0",
+  "parentRowSpace": 10,
+  "renderMode": "CANVAS",
+  "responsiveBehavior": "fill",
+  "rightColumn": 47,
+  "topRow": 24,
+  "type": "BUTTON_WIDGET",
+  "version": 1,
+  "widgetId": "ms6login14",
+  "widgetName": "BtnPainelEntrar",
+  "minHeight": 4,
+  "text": "Entrar no painel",
+  "buttonColor": "#24545A",
+  "buttonVariant": "PRIMARY",
+  "isDisabled": "{{PainelSeguro.carregando || !InputPainelEmail.isValid || !InputPainelSenha.text}}",
+  "onClick": "{{(async () => {\n  const result = await PainelSeguro.entrar(InputPainelEmail.text, InputPainelSenha.text);\n  await resetWidget(\"InputPainelSenha\", true);\n  showAlert(result ? \"Painel autorizado: \"+result.perfil : \"Falha na autenticação do painel\", result ? \"success\" : \"error\");\n})()}}"
+}
