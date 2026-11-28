@@ -66,6 +66,26 @@
       {
         "name": "botStatus",
         "value": "\"\""
+      },
+      {
+        "name": "preferencias",
+        "value": "null"
+      },
+      {
+        "name": "usuarios",
+        "value": "[]"
+      },
+      {
+        "name": "solicitacoesReinicio",
+        "value": "[]"
+      },
+      {
+        "name": "statusSeguranca",
+        "value": "\"\""
+      },
+      {
+        "name": "statusReinicio",
+        "value": "\"\""
       }
     ]
   }
