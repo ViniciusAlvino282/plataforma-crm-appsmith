@@ -11,7 +11,7 @@
           "value": "application/json"
         }
       ],
-      "body": "{{JSON.stringify({p_bot_id:this.params.botId})}}\n",
+      "body": "{\"p_bot_id\":\"{{this.params.botId}}\"}\n",
       "bodyFormData": [],
       "encodeParamsToggle": true,
       "formData": {
