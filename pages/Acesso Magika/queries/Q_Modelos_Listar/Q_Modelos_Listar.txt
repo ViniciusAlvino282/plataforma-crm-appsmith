@@ -1,1 +1,1 @@
-{{JSON.stringify({p_bot_id:this.params.botId})}}
+{"p_bot_id":"{{this.params.botId}}"}
