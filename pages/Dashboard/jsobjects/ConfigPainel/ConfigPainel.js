@@ -11,6 +11,9 @@ export default {
   auditoriaConfig: [],
   carregamentoGeral: "",
   carregamentoAuditoria: "",
+  botParametros: null,
+  botSessoes: [],
+  botStatus: "",
 
   autorizado() {
     return PainelSeguro.autenticado() && ["administrador","operador"].includes(PainelSeguro.perfil);
@@ -29,16 +32,20 @@ export default {
     this.auditoriaConfig = [];
     this.carregamentoGeral = "";
     this.carregamentoAuditoria = "";
+    this.botParametros = null;
+    this.botSessoes = [];
+    this.botStatus = "";
   },
 
   dados() {
-    if (!this.autorizado()) return {bots:[], modelos:[],botId:"",perfil:"",status:"Sessão ausente.",previa:"",historico:[],carregando:false,gerais:null,auditoriaConfig:[],carregamentoGeral:"",carregamentoAuditoria:""};
+    if (!this.autorizado()) return {bots:[], modelos:[],botId:"",perfil:"",status:"Sessão ausente.",previa:"",historico:[],carregando:false,gerais:null,auditoriaConfig:[],carregamentoGeral:"",carregamentoAuditoria:"",botParametros:null,botSessoes:[],botStatus:""};
     return {
       bots:this.bots,modelos:this.modelos,botId:this.botId,
       perfil:PainelSeguro.perfil,status:this.status,previa:this.previa,
       historico:this.historico,carregando:this.carregando,
       gerais:this.gerais,auditoriaConfig:this.auditoriaConfig,
-      carregamentoGeral:this.carregamentoGeral,carregamentoAuditoria:this.carregamentoAuditoria
+      carregamentoGeral:this.carregamentoGeral,carregamentoAuditoria:this.carregamentoAuditoria,
+      botParametros:this.botParametros,botSessoes:this.botSessoes,botStatus:this.botStatus
     };
   },
 
@@ -262,6 +269,99 @@ export default {
       if (this.geracao===geracao) this.carregamentoGeral="Alteração não confirmada. Consulte o Debug.";
       return false;
     }
+  },
+
+  async carregarDetalhesBot(botId) {
+    if (!this.autorizado()) return false;
+    const bot=this.bots.find(x=>x.id===botId) || this.bots[0];
+    if (!bot) {this.botStatus="Nenhum bot cadastrado.";return false;}
+    this.botId=bot.id;
+    const token=PainelSeguro.accessToken,geracao=this.geracao;
+    this.botStatus="Consultando parâmetros e sessões...";
+    try {
+      const [config,sessoes]=await Promise.all([
+        Q_Config_BotDetalhe.run({accessToken:token,botId:bot.id}),
+        Q_Config_BotSessoes.run({accessToken:token,botId:bot.id})
+      ]);
+      if(this.geracao!==geracao || !this.autorizado() || PainelSeguro.accessToken!==token)return false;
+      if(!config || typeof config!=="object" || Array.isArray(config) || !Array.isArray(sessoes))throw new Error("Resposta inválida");
+      const campos=["modo_solicitado","limite_tentativas","intervalo_processamento_segundos",
+        "criacao_grupos_habilitada","inclusao_habilitada","reinsercao_habilitada",
+        "remocao_habilitada","notificacoes_habilitadas"];
+      this.botParametros=Object.fromEntries(campos.map(k=>[k,config[k]]));
+      this.botSessoes=sessoes.slice(0,15).map(x=>({
+        estado:String(x.estado||"Indeterminado"),
+        ultimo_heartbeat_em:x.ultimo_heartbeat_em||null,
+        conectado_em:x.conectado_em||null,
+        encerrado_em:x.encerrado_em||null
+      }));
+      this.botStatus="Parâmetros e sessões cadastradas consultados.";
+      return true;
+    } catch (_) {
+      if(this.geracao===geracao)this.botStatus="Falha ao consultar parâmetros ou sessões do bot.";
+      return false;
+    }
+  },
+
+  async cadastrarBot(d) {
+    if (!this.autorizado() || PainelSeguro.perfil!=="administrador") {
+      this.botStatus="Somente administrador pode cadastrar bots.";return false;
+    }
+    const nome=String(d?.nome||"").trim(),telefone=String(d?.telefone||"").trim();
+    if(!nome || nome.length>120 || (telefone && !/^\\+[1-9]\\d{7,14}$/.test(telefone))){
+      this.botStatus="Informe nome válido e telefone internacional (+DDD e número), se fornecido.";return false;
+    }
+    const token=PainelSeguro.accessToken,geracao=this.geracao;
+    try {
+      const resposta=await Q_Config_BotCadastro.run({accessToken:token,nome,telefone:telefone||null});
+      if(this.geracao!==geracao || !this.autorizado() || PainelSeguro.accessToken!==token)return false;
+      if(!resposta?.id)throw new Error("Cadastro não confirmado");
+      await this.carregarBots();
+      this.botStatus="Bot cadastrado inativo. Nenhuma conexão WhatsApp foi iniciada.";
+      return true;
+    }catch(_){this.botStatus="Cadastro não confirmado. Confira o Debug.";return false;}
+  },
+
+  async salvarParametrosBot(d) {
+    if (!this.autorizado() || PainelSeguro.perfil!=="administrador") {
+      this.botStatus="Somente administrador pode alterar parâmetros de processamento.";return false;
+    }
+    const botId=String(d?.botId||"");
+    const limite=Number(d?.limite),intervalo=Number(d?.intervalo);
+    if(!this.bots.some(b=>b.id===botId) || !Number.isInteger(limite)||limite<1||limite>10||
+        !Number.isInteger(intervalo)||intervalo<5||intervalo>3600){
+      this.botStatus="Parâmetros inválidos: tentativas de 1 a 10; intervalo de 5 a 3600 segundos.";return false;
+    }
+    const token=PainelSeguro.accessToken,geracao=this.geracao;
+    try {
+      const atualizado=await Q_Config_BotParametros.run({accessToken:token,botId,limite,intervalo});
+      if(this.geracao!==geracao || !this.autorizado() || PainelSeguro.accessToken!==token)return false;
+      if(!atualizado || atualizado.limite_tentativas!==limite || atualizado.intervalo_processamento_segundos!==intervalo)throw new Error("Resposta diferente");
+      await this.carregarDetalhesBot(botId);
+      this.botStatus="Parâmetros salvos; aplicação pelo worker depende da integração em execução.";
+      return true;
+    }catch(_){this.botStatus="Gravação de parâmetros não confirmada.";return false;}
+  },
+
+  async editarBot(d) {
+    if (!this.autorizado() || PainelSeguro.perfil!=="administrador") {
+      this.botStatus="Somente administrador pode editar bots.";return false;
+    }
+    const botId=String(d?.botId||""),nome=String(d?.nome||"").trim(),
+      telefone=String(d?.telefone||"").trim();
+    if(!this.bots.some(b=>b.id===botId) || !nome || nome.length>120 ||
+       (telefone && !/^\\+[1-9]\\d{7,14}$/.test(telefone))){
+      this.botStatus="Informe bot, nome e número válido.";return false;
+    }
+    const token=PainelSeguro.accessToken,geracao=this.geracao;
+    try{
+      const atualizado=await Q_Config_BotEditar.run({accessToken:token,botId,nome,telefone:telefone||null});
+      if(this.geracao!==geracao || !this.autorizado() || PainelSeguro.accessToken!==token)return false;
+      if(!atualizado?.id)throw new Error("Não atualizado");
+      await this.carregarBots();
+      this.botStatus="Cadastro atualizado. Conexão WhatsApp inalterada.";
+      return true;
+    }catch(_){this.botStatus="Edição bloqueada ou não confirmada; não altere bot operacional.";return false;}
   }
 
 };
