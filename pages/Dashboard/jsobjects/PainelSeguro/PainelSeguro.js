@@ -57,6 +57,8 @@ export default {
             this.mensagem = "Sessão expirada. Entre novamente.";
           }
         }, demora);
+        // Em testes Node, nao manter o processo vivo por um timer de sessao.
+        this.timerExpiracao?.unref?.();
       }
       this.mensagem = "Dashboard autenticado: " + dados.perfil + ".";
       return {perfil:dados.perfil};
