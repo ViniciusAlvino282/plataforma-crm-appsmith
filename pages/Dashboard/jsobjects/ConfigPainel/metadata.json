@@ -54,6 +54,18 @@
       {
         "name": "carregamentoAuditoria",
         "value": "\"\""
+      },
+      {
+        "name": "botParametros",
+        "value": "null"
+      },
+      {
+        "name": "botSessoes",
+        "value": "[]"
+      },
+      {
+        "name": "botStatus",
+        "value": "\"\""
       }
     ]
   }
