@@ -57,7 +57,7 @@ async function checkModule(frame, module){
   await expect(frame.locator('#content .section-intro h1')).toHaveText(module.title);
   const table=frame.locator('#content .panel .table-wrap table');
   await expect(table).toBeVisible();
-  const rows=table.locator('tbody tr').filter({hasNot:table.locator('.empty-note')});
+  const rows=table.locator('tbody tr:not(:has(.empty-note))');
   const all=await rows.count();
   const shown=rows.filter({visible:true});
   await expect.poll(()=>shown.count()).toBeLessThanOrEqual(25);
@@ -97,6 +97,15 @@ async function checkModule(frame, module){
   // Não registrar valores pessoais nem tokens nos logs.
   test.info().annotations.push({type:'módulo',description:module.route+': '+(all?'registros presentes':'sem registros para detalhes')});
 }
+test('Appsmith publicado: entrada exige autenticação sem expor CRM',async({page})=>{
+  test.skip(!site,'URL publicada não configurada');
+  validateTarget();
+  await page.goto(site,{waitUntil:'domcontentloaded'});
+  await expect(page.locator('input[type="email"]').first()).toBeVisible();
+  await expect(page.locator('input[type="password"]').first()).toBeVisible();
+  await expect(page.getByRole('button',{name:'Entrar',exact:true}).first()).toBeVisible();
+});
+
 for(const [device,viewport] of [
   ['notebook',{width:1280,height:900}],
   ['celular',{width:390,height:844}]
