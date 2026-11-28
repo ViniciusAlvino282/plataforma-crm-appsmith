@@ -47,15 +47,31 @@ export default {
       this.previa="";
       this.historico=[];
       if (this.botId) {
-        const configs=await Q_Config_Listar.run({accessToken:token,botId:this.botId});
+        const resposta=await Q_Config_Listar.run({accessToken:token,botId:this.botId});
         if (!this.autorizado() || PainelSeguro.accessToken!==token || this.geracao!==geracao) return false;
-        if (!Array.isArray(configs)) throw new Error("Modelos inválidos");
+        // Alguns conectores REST expõem JSONB como objeto/lista; outros, como JSON textual.
+        // Diferenciar [] válido de um corpo inesperado, sem esconder falha de permissão.
+        let configs=resposta;
+        if (typeof configs==="string") {
+          try { configs=JSON.parse(configs); }
+          catch (_) { throw new Error("RESPOSTA_NAO_JSON"); }
+        }
+        if (!Array.isArray(configs)) {
+          if (configs?.code) throw new Error("RPC_"+String(configs.code).slice(0,24));
+          throw new Error("FORMATO_"+typeof configs);
+        }
         this.modelos=configs;
       }
       this.status=this.botId ? "Configurações carregadas com a sessão do Dashboard." : "Nenhum bot cadastrado.";
       return true;
-    } catch (_) {
-      if (this.geracao===geracao) this.status="Falha na leitura das configurações. Consulte o Debug.";
+    } catch (erro) {
+      if (this.geracao===geracao) {
+        // Mostrar somente a categoria/código; nunca JWT, headers nem payloads sensíveis.
+        const codigo=String(erro?.responseMeta?.statusCode || erro?.response?.status || erro?.status || erro?.code || "").replace(/[^A-Za-z0-9_-]/g,"").slice(0,24);
+        const tipo=String(erro?.message || "").slice(0,75);
+        this.status="Falha na leitura das configurações"+(codigo?" ("+codigo+")":"")+
+          (tipo.startsWith("FORMATO_") || tipo==="RESPOSTA_NAO_JSON" || tipo.startsWith("RPC_") ? ": "+tipo : ". Verifique Q_Config_Listar no Debug.");
+      }
       return false;
     } finally {
       if (this.geracao===geracao) this.carregando=false;
