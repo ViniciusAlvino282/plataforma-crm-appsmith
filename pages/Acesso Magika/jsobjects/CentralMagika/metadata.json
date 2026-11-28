@@ -29,7 +29,7 @@
       },
       {
         "name": "botModeloId",
-        "value": "\"\""
+        "value": "''"
       },
       {
         "name": "modelos",
@@ -37,7 +37,7 @@
       },
       {
         "name": "previaMensagem",
-        "value": "\"\""
+        "value": "''"
       },
       {
         "name": "historicoModelos",
@@ -45,7 +45,7 @@
       },
       {
         "name": "modeloStatus",
-        "value": "\"\""
+        "value": "''"
       },
       {
         "name": "carregandoModelo",

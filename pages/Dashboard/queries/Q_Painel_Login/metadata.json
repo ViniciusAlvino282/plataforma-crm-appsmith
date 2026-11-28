@@ -11,7 +11,7 @@
           "value": "application/json"
         }
       ],
-      "body": "{\"email\":\"{{this.params.email}}\",\"password\":\"{{this.params.password}}\"}",
+      "body": "{\"email\":\"{{this.params.email}}\",\"password\":\"{{this.params.password}}\"}\n",
       "bodyFormData": [],
       "encodeParamsToggle": true,
       "formData": {
