@@ -62,12 +62,30 @@ async function findLoginAction(page){
   throw new Error('Ação de entrada não localizada na tela publicada. Diagnóstico sem dados sensíveis: '+JSON.stringify(diagnostics));
 }
 
+async function ensureCrmLogin(page){
+  // Verifica o login interno do Magika antes de inserir credenciais do Supabase.
+  // Uma tela do próprio Appsmith pode ter campos de email/senha, mas não é o CRM.
+  const expected='/app/magika-crm/dashboard-6afa7f75524496b7e04efa6a';
+  const location=new URL(page.url());
+  const marker=page.getByText('Acesso ao Magika CRM',{exact:true});
+  const present=await marker.isVisible().catch(()=>false);
+  if(location.pathname!==expected || !present){
+    const ui=await page.evaluate(()=>({
+      appLoginHeadingVisible:Array.from(document.querySelectorAll('h1,h2,h3')).some(el=>el.getClientRects().length && /appsmith/i.test(el.textContent||'')),
+      magikaHeadingVisible:Array.from(document.querySelectorAll('h1,h2,h3')).some(el=>el.getClientRects().length && /Acesso ao Magika CRM/.test(el.textContent||''))
+    }));
+    throw new Error('PRECHECK_APPSMITH_LOGIN_GATE: tela do login interno Magika não carregada; nenhuma credencial de teste foi preenchida. Página atual: '+
+      location.origin+location.pathname+'; diagnóstico: '+JSON.stringify(ui));
+  }
+}
+
 async function signIn(page,role){
   validateTarget();
   const prefix=role==='administrador'?'MAGIKA_ADMIN':'MAGIKA_OPERATOR';
   const email=process.env[prefix+'_EMAIL'],pass=process.env[prefix+'_PASSWORD'];
   if(!email||!pass)throw new Error('Secrets da conta de homologação não disponíveis');
   await page.goto(site,{waitUntil:'domcontentloaded'});
+  await ensureCrmLogin(page);
   await page.locator('input[type="email"]').first().fill(email);
   await page.locator('input[type="password"]').first().fill(pass);
   await (await findLoginAction(page)).click();
@@ -125,6 +143,7 @@ test('Appsmith publicado: entrada exige autenticação sem expor CRM',async({pag
   test.skip(!site,'URL publicada não configurada');
   validateTarget();
   await page.goto(site,{waitUntil:'domcontentloaded'});
+  await ensureCrmLogin(page);
   await expect(page.locator('input[type="email"]').first()).toBeVisible();
   await expect(page.locator('input[type="password"]').first()).toBeVisible();
   await expect(await findLoginAction(page)).toBeVisible();
