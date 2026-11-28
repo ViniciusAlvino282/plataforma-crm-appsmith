@@ -1,0 +1,1 @@
+{{JSON.stringify({p_bot_id:this.params.botId,p_tipo:this.params.tipo,p_mensagem:this.params.mensagem,p_antecedencia:this.params.antecedencia})}}
