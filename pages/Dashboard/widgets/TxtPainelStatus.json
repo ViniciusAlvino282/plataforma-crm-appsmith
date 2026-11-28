@@ -16,7 +16,7 @@
   "fontSize": "0.85rem",
   "fontStyle": "NORMAL",
   "isLoading": false,
-  "isVisible": "{{!PainelSeguro.autenticado()}}",
+  "isVisible": "{{!PainelSeguro.autenticado() && !!PainelSeguro.mensagem && !PainelSeguro.mensagem.startsWith('Entre com sua conta Supabase')}}",
   "key": "ms6status17",
   "leftColumn": 17,
   "maxDynamicHeight": 9000,
