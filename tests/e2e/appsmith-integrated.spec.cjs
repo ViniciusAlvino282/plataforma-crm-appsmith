@@ -41,7 +41,7 @@ async function signIn(page,role){
   await page.goto(site,{waitUntil:'domcontentloaded'});
   await page.locator('input[type="email"]').first().fill(email);
   await page.locator('input[type="password"]').first().fill(pass);
-  await page.getByRole('button',{name:'Entrar',exact:true}).first().click();
+  await page.getByRole('button',{name:/^Entrar(?: no painel)?$/i}).first().click();
   const frame=await widgetFrame(page);
   await expect(frame.locator('[data-page="students"]')).toHaveCount(1);
   return frame;
@@ -98,7 +98,7 @@ test('Appsmith publicado: entrada exige autenticação sem expor CRM',async({pag
   await page.goto(site,{waitUntil:'domcontentloaded'});
   await expect(page.locator('input[type="email"]').first()).toBeVisible();
   await expect(page.locator('input[type="password"]').first()).toBeVisible();
-  await expect(page.getByRole('button',{name:'Entrar',exact:true}).first()).toBeVisible();
+  await expect(page.getByRole('button',{name:/^Entrar(?: no painel)?$/i}).first()).toBeVisible();
 });
 
 for(const [device,viewport] of [
