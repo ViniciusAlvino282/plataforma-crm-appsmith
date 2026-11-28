@@ -19,6 +19,7 @@ export default {
   solicitacoesReinicio: [],
   statusSeguranca: "",
   statusReinicio: "",
+  minhasSessoes: [],
 
   autorizado() {
     return PainelSeguro.autenticado() && ["administrador","operador"].includes(PainelSeguro.perfil);
@@ -45,10 +46,11 @@ export default {
     this.solicitacoesReinicio = [];
     this.statusSeguranca = "";
     this.statusReinicio = "";
+    this.minhasSessoes = [];
   },
 
   dados() {
-    if (!this.autorizado()) return {bots:[], modelos:[],botId:"",perfil:"",status:"Sessão ausente.",previa:"",historico:[],carregando:false,gerais:null,auditoriaConfig:[],carregamentoGeral:"",carregamentoAuditoria:"",botParametros:null,botSessoes:[],botStatus:"",preferencias:null,usuarios:[],solicitacoesReinicio:[],statusSeguranca:"",statusReinicio:""};
+    if (!this.autorizado()) return {bots:[], modelos:[],botId:"",perfil:"",status:"Sessão ausente.",previa:"",historico:[],carregando:false,gerais:null,auditoriaConfig:[],carregamentoGeral:"",carregamentoAuditoria:"",botParametros:null,botSessoes:[],botStatus:"",preferencias:null,usuarios:[],solicitacoesReinicio:[],statusSeguranca:"",statusReinicio:"",minhasSessoes:[]};
     return {
       bots:this.bots,modelos:this.modelos,botId:this.botId,
       perfil:PainelSeguro.perfil,status:this.status,previa:this.previa,
@@ -57,7 +59,7 @@ export default {
       carregamentoGeral:this.carregamentoGeral,carregamentoAuditoria:this.carregamentoAuditoria,
       botParametros:this.botParametros,botSessoes:this.botSessoes,botStatus:this.botStatus,
       preferencias:this.preferencias,usuarios:this.usuarios,solicitacoesReinicio:this.solicitacoesReinicio,
-      statusSeguranca:this.statusSeguranca,statusReinicio:this.statusReinicio
+      statusSeguranca:this.statusSeguranca,statusReinicio:this.statusReinicio,minhasSessoes:this.minhasSessoes
     };
   },
 
@@ -391,6 +393,13 @@ export default {
       if(this.geracao!==geracao || !this.autorizado() || PainelSeguro.accessToken!==token)return false;
       if(!pref || typeof pref!=="object" || pref.code)throw new Error("Preferências inválidas");
       this.preferencias={tema:pref.tema,tamanho_fonte:pref.tamanho_fonte};
+      const sessoes=await Q_Config_MinhasSessoes.run({accessToken:token});
+      if(this.geracao!==geracao || !this.autorizado() || token!==PainelSeguro.accessToken)return false;
+      if(!Array.isArray(sessoes))throw new Error("Sessões inválidas");
+      this.minhasSessoes=sessoes.slice(0,20).map(x=>({
+        inicio:x.created_at||null,atualizacao:x.updated_at||null,
+        fim:x.not_after||null,nivel:x.nivel_autenticacao||"—"
+      }));
       this.usuarios=[];
       if(PainelSeguro.perfil==="administrador"){
         const users=await Q_Config_Usuarios.run({accessToken:token});
@@ -485,6 +494,27 @@ export default {
       this.statusReinicio=aprovar?"Aprovada administrativamente; aguardando executor WhatsApp ainda não integrado.":"Solicitação rejeitada.";
       return true;
     }catch(_){this.statusReinicio="Não foi possível registrar a decisão.";return false;}
+  },
+
+  async alterarUsuario(d){
+    if(!this.autorizado()||PainelSeguro.perfil!=="administrador"){
+      this.statusSeguranca="Somente administrador pode alterar perfis.";return false;
+    }
+    const usuarioId=String(d?.usuarioId||""),perfil=String(d?.perfil||""),
+      ativo=d?.ativo===true,justificativa=String(d?.justificativa||"").trim();
+    if(!this.usuarios.some(x=>x.usuario_id===usuarioId)||!["administrador","operador"].includes(perfil)||
+      justificativa.length<10||justificativa.length>500||d?.confirmado!==true){
+      this.statusSeguranca="Selecione usuário, perfil e justificativa (10 a 500 caracteres) e confirme a alteração.";return false;
+    }
+    const token=PainelSeguro.accessToken,geracao=this.geracao;
+    try{
+      const r=await Q_Config_UsuarioAlterar.run({accessToken:token,usuarioId,perfil,ativo,justificativa});
+      if(this.geracao!==geracao||!this.autorizado()||PainelSeguro.accessToken!==token)return false;
+      if(!r||r.usuario_id!==usuarioId||r.perfil!==perfil||r.ativo!==ativo)throw new Error("Resposta inesperada");
+      await this.carregarSeguranca();
+      this.statusSeguranca="Permissão alterada com auditoria. Alterações de acesso podem exigir nova autenticação.";
+      return true;
+    }catch(_){this.statusSeguranca="Permissão não alterada. Verifique a política de segurança.";return false;}
   }
 
 };
