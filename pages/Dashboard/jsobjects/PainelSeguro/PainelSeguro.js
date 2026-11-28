@@ -25,6 +25,9 @@ export default {
     this.perfil = null;
     this.snapshot = null;
     this.carregando = false;
+    // Sessão e configurações pertencem ao mesmo ciclo autenticado.
+    // Não reter configurações do usuário anterior após logout/expiração.
+    if (typeof ConfigPainel !== "undefined") ConfigPainel.limpar();
   },
 
   async entrar(email, senha) {
