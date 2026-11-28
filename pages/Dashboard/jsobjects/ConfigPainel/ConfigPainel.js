@@ -331,7 +331,7 @@ export default {
       this.botStatus="Somente administrador pode cadastrar bots.";return false;
     }
     const nome=String(d?.nome||"").trim(),telefone=String(d?.telefone||"").trim();
-    if(!nome || nome.length>120 || (telefone && !/^\\+[1-9]\\d{7,14}$/.test(telefone))){
+    if(!nome || nome.length>120 || (telefone && !/^\+[1-9]\d{7,14}$/.test(telefone))){
       this.botStatus="Informe nome válido e telefone internacional (+DDD e número), se fornecido.";return false;
     }
     const token=PainelSeguro.accessToken,geracao=this.geracao;
@@ -373,7 +373,7 @@ export default {
     const botId=String(d?.botId||""),nome=String(d?.nome||"").trim(),
       telefone=String(d?.telefone||"").trim();
     if(!this.bots.some(b=>b.id===botId) || !nome || nome.length>120 ||
-       (telefone && !/^\\+[1-9]\\d{7,14}$/.test(telefone))){
+       (telefone && !/^\+[1-9]\d{7,14}$/.test(telefone))){
       this.botStatus="Informe bot, nome e número válido.";return false;
     }
     const token=PainelSeguro.accessToken,geracao=this.geracao;
