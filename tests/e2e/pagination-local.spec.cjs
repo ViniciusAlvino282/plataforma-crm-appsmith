@@ -1,0 +1,89 @@
+const { test, expect } = require('@playwright/test');
+const fs = require('node:fs');
+const path = require('node:path');
+
+// Teste isolado do Custom Widget com dados fictícios: NÃO usa login nem Supabase.
+const widgetPath = path.join(__dirname, '../../pages/Dashboard/widgets/Custom1.json');
+const widget = JSON.parse(fs.readFileSync(widgetPath, 'utf8'));
+const source = widget.srcDoc;
+const students = Array.from({length: 53}, (_, i) => {
+  const number = String(i + 1).padStart(3, '0');
+  return {
+    id: 'aluno-ficticio-' + number,
+    nome: 'Aluno Teste ' + number,
+    email: 'aluno' + number + '@example.invalid',
+    telefone: '+550000000' + number,
+    curso: 'Curso de Testes',
+    turma: 'Turma Fictícia',
+    status: i % 2 === 0 ? 'Ativo' : 'Vencido',
+    termina_em: '2027-12-31T20:00:00'
+  };
+});
+
+async function abrirListaDeTeste(page) {
+  await page.setContent('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><style>' +
+    source.css + '</style></head><body>' + source.html + '</body></html>');
+  await page.evaluate(data => {
+    window.appsmith = {
+      model: { students: data, courses: [], dashboard: [{ alunos: data.length }], access: [],
+        accessUpcoming: [], payments: [], groups: [], notifications: [], operations: [] },
+      onReady(callback) { callback(); },
+      onModelChange() {},
+      updateModel: async () => {},
+      triggerEvent() {}
+    };
+  }, students);
+  await page.addScriptTag({ content: source.js });
+  await page.evaluate(() => go('students'));
+  await expect(page.locator('#tableBody tr:visible')).toHaveCount(25);
+}
+
+test('53 alunos fictícios: 25 + 25 + 3, sem alterar a origem dos dados', async ({ page }) => {
+  await abrirListaDeTeste(page);
+  const visible = () => page.locator('#tableBody tr:visible');
+  const next = page.getByRole('button', {name: 'Próxima'});
+  const prev = page.getByRole('button', {name: 'Anterior'});
+  await expect(page.locator('.table-result-summary')).toHaveText('53 registros carregados');
+  await expect(page.locator('.pagination-count')).toHaveText('1–25 de 53 registros');
+  await expect(prev).toBeDisabled();
+  await next.click();
+  await expect(visible()).toHaveCount(25);
+  await expect(page.locator('.pagination-count')).toHaveText('26–50 de 53 registros');
+  await next.click();
+  await expect(visible()).toHaveCount(3);
+  await expect(page.locator('.pagination-count')).toHaveText('51–53 de 53 registros');
+  await expect(next).toBeDisabled();
+  await visible().last().getByRole('button', {name: /Ver detalhes/}).click();
+  await expect(page.locator('#drawerBody h2')).toHaveText('Aluno Teste 053');
+  await expect(page.locator('#drawerBody')).toContainText('aluno053@example.invalid');
+  await page.locator('#closeDrawer').click();
+  await expect(page.locator('#detail')).not.toHaveClass(/open/);
+});
+
+test('pesquisa e filtro encontram aluno fora da primeira página', async ({ page }) => {
+  await abrirListaDeTeste(page);
+  const search = page.getByRole('searchbox', {name: 'Pesquisar registros'});
+  await search.fill('aluno053@example.invalid');
+  await expect(page.locator('#tableBody tr:visible')).toHaveCount(1);
+  await expect(page.locator('.table-result-summary')).toHaveText('1 de 53 registros encontrados');
+  await expect(page.locator('.pagination-count')).toHaveText('1–1 de 1 registros');
+  await expect(page.locator('#tableBody tr:visible')).toContainText('Aluno Teste 053');
+
+  await search.fill('');
+  await page.locator('#statusFilter').selectOption({label:'Vencido'});
+  await expect(page.locator('.table-result-summary')).toHaveText('26 de 53 registros encontrados');
+  await expect(page.locator('#tableBody tr:visible')).toHaveCount(25);
+  await page.getByRole('button', {name:'Próxima'}).click();
+  await expect(page.locator('#tableBody tr:visible')).toHaveCount(1);
+  await expect(page.locator('.pagination-count')).toHaveText('26–26 de 26 registros');
+});
+
+test('ordenação decrescente preserva a ação do aluno correto', async ({ page }) => {
+  await abrirListaDeTeste(page);
+  const order = page.getByRole('button', {name:'Ordenar por Aluno / E-mail'});
+  await order.click();
+  await order.click();
+  await expect(page.locator('#tableBody tr:visible').first()).toContainText('Aluno Teste 053');
+  await page.locator('#tableBody tr:visible').first().getByRole('button', {name:/Ver detalhes/}).click();
+  await expect(page.locator('#drawerBody h2')).toHaveText('Aluno Teste 053');
+});
