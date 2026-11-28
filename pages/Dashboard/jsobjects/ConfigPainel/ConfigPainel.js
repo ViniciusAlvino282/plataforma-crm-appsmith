@@ -232,6 +232,36 @@ export default {
       if(this.geracao===geracao)this.carregamentoAuditoria="Falha na consulta de auditoria.";
       return false;
     }
+  },
+
+  async salvarGerais(d) {
+    if (!this.autorizado() || PainelSeguro.perfil!=="administrador") {
+      this.carregamentoGeral="Somente o administrador pode alterar as configurações gerais.";
+      return false;
+    }
+    const nome=String(d?.nome||"").trim(),tema=String(d?.tema||"");
+    if (!nome || nome.length>120 || !["claro","escuro"].includes(tema)) {
+      this.carregamentoGeral="Informe nome válido e tema claro ou escuro.";
+      return false;
+    }
+    const token=PainelSeguro.accessToken, geracao=this.geracao;
+    try {
+      const alterado=await Q_Config_SalvarGerais.run({accessToken:token,nome,tema});
+      if (this.geracao!==geracao || !this.autorizado() || token!==PainelSeguro.accessToken) return false;
+      if (!alterado || typeof alterado!=="object" || alterado.code) throw new Error("Resposta inválida");
+      const conferido=await Q_Config_Gerais.run({accessToken:token});
+      if (this.geracao!==geracao || !this.autorizado() || token!==PainelSeguro.accessToken) return false;
+      if (!conferido || conferido.nome!==nome || conferido.tema!==tema) {
+        this.carregamentoGeral="Alteração enviada; leitura de confirmação pendente.";
+        return false;
+      }
+      this.gerais={nome:conferido.nome,tema:conferido.tema};
+      this.carregamentoGeral="Configurações gerais salvas com auditoria.";
+      return true;
+    } catch (_) {
+      if (this.geracao===geracao) this.carregamentoGeral="Alteração não confirmada. Consulte o Debug.";
+      return false;
+    }
   }
 
 };
