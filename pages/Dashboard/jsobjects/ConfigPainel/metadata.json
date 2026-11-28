@@ -38,6 +38,22 @@
       {
         "name": "geracao",
         "value": "0"
+      },
+      {
+        "name": "gerais",
+        "value": "null"
+      },
+      {
+        "name": "auditoriaConfig",
+        "value": "[]"
+      },
+      {
+        "name": "carregamentoGeral",
+        "value": "\"\""
+      },
+      {
+        "name": "carregamentoAuditoria",
+        "value": "\"\""
       }
     ]
   }
