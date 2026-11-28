@@ -55,9 +55,12 @@ test('Supabase: admin e operador possuem escopos diferentes no snapshot', async 
       .toEqual(admin[field]);
   }
   expect(operator.students.length).toBeGreaterThan(0);
-  // Financeiro e operacoes sensiveis continuam com escopo restrito.
+  // Pendente não é histórico financeiro completo. A consulta atual só lê pendências.
   for (const field of ['payments', 'notifications', 'operations']) {
-    expect(operator[field], 'Lista restrita ao administrador: ' + field).toEqual([]);
+    expect(operator[field], 'Operador deve conseguir consultar pendências: ' + field)
+      .toEqual(admin[field]);
   }
+  expect(operator.notifications.length).toBeGreaterThan(0);
+  expect(operator.operations.length).toBeGreaterThan(0);
   expect(operator.dashboard[0].alunos).toBe(admin.dashboard[0].alunos);
 });
