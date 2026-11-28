@@ -86,6 +86,10 @@
       {
         "name": "statusReinicio",
         "value": "\"\""
+      },
+      {
+        "name": "minhasSessoes",
+        "value": "[]"
       }
     ]
   }
