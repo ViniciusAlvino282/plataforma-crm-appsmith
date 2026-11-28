@@ -38,6 +38,8 @@ jobs:
           node-version: "24"
       - name: Validar regras locais de seguranca e sessao
         run: node --test tests/*.test.cjs
+      - name: Verificar que Supabase nao libera RPC sem JWT
+        run: node --test tests/api/*.test.cjs
       - name: Confirmar que queries PG legadas foram removidas do Dashboard
         shell: bash
         run: |
