@@ -1,0 +1,115 @@
+const { test, expect } = require('@playwright/test');
+
+/*
+ * Homologação integrada SOMENTE LEITURA da aplicação Appsmith publicada.
+ * Requer URL completa em MAGIKA_E2E_URL e contas exclusivamente de homologação
+ * configuradas em GitHub Actions secrets; nunca imprime dados pessoais.
+ * É intencionalmente separada dos testes do widget com mocks.
+ */
+const modules = [
+  {route:'courses',title:'Cursos e turmas'},
+  {route:'access',title:'Matrículas e acessos'},
+  {route:'payments',title:'Pagamentos'},
+  {route:'whatsapp',title:'WhatsApp'},
+  {route:'notifications',title:'Notificações'}
+];
+const site = process.env.MAGIKA_E2E_URL || '';
+
+function validateTarget(){
+  const url = new URL(site);
+  if(url.protocol!=='https:' || url.hostname!=='vinicius-alvino.appsmith.com' ||
+      url.username || url.password || url.search || url.hash) {
+    throw new Error('Destino inválido: use URL publicada HTTPS no Appsmith aprovado');
+  }
+}
+async function widgetFrame(page){
+  let found;
+  await expect.poll(async()=>{
+    for(const frame of page.frames()){
+      if(frame===page.mainFrame())continue;
+      try{
+        if(await frame.locator('#content').count() &&
+           await frame.locator('[data-page="students"]').count()){
+          found=frame;return true;
+        }
+      }catch{}
+    }
+    return false;
+  },{timeout:30000,message:'Custom Widget não foi localizado na versão publicada'}).toBe(true);
+  return found;
+}
+async function signIn(page,role){
+  validateTarget();
+  const prefix=role==='administrador'?'MAGIKA_ADMIN':'MAGIKA_OPERATOR';
+  const email=process.env[prefix+'_EMAIL'],pass=process.env[prefix+'_PASSWORD'];
+  if(!email||!pass)throw new Error('Secrets da conta de homologação não disponíveis');
+  await page.goto(site,{waitUntil:'domcontentloaded'});
+  await page.locator('input[type="email"]').first().fill(email);
+  await page.locator('input[type="password"]').first().fill(pass);
+  await page.getByRole('button',{name:'Entrar',exact:true}).first().click();
+  const frame=await widgetFrame(page);
+  await expect(frame.locator('[data-page="students"]')).toHaveCount(1);
+  return frame;
+}
+async function checkModule(frame, module){
+  // Navega usando a lógica do Custom Widget; não grava dados no Appsmith.
+  await frame.evaluate(route=>window.go(route),module.route);
+  await expect(frame.locator('#content .section-intro h1')).toHaveText(module.title);
+  const table=frame.locator('#content .panel .table-wrap table');
+  await expect(table).toBeVisible();
+  const rows=table.locator('tbody tr').filter({hasNot:table.locator('.empty-note')});
+  const all=await rows.count();
+  const shown=rows.filter({visible:true});
+  await expect.poll(()=>shown.count()).toBeLessThanOrEqual(25);
+  const pager=frame.locator('#content .panel .table-pagination');
+  await expect(pager).toBeVisible();
+  await expect(frame.locator('#tableSearch')).toBeVisible();
+  const buttons=table.locator('thead .table-sort-button');
+  if(await buttons.count()){
+    await buttons.first().click();
+    await expect(table.locator('thead th[aria-sort="ascending"]')).toHaveCount(1);
+    await buttons.first().click();
+    await expect(table.locator('thead th[aria-sort="descending"]')).toHaveCount(1);
+  }
+  if(all){
+    const first=shown.first();
+    const query=(await first.locator('td').first().innerText()).trim().split(/\s+/)[0];
+    if(query && query.length>2){
+      await frame.locator('#tableSearch').fill(query);
+      await expect.poll(()=>shown.count()).toBeGreaterThan(0);
+      await frame.locator('#tableSearch').fill('');
+    }
+    const detail=shown.first().locator('[data-record-detail]');
+    await expect(detail).toBeVisible();
+    await detail.click();
+    await expect(frame.locator('#detail')).toHaveClass(/open/);
+    const cells=await shown.first().locator('td').allTextContents();
+    for(const value of cells.slice(0,-1)){
+      const short=value.trim();
+      if(short && short!=='—')await expect(frame.locator('#drawerBody')).toContainText(short);
+    }
+    await frame.locator('#closeDrawer').click();
+    await expect(frame.locator('#detail')).not.toHaveClass(/open/);
+  }else{
+    await expect(shown).toHaveCount(0);
+    await expect(pager.locator('[data-pagination="next"]')).toBeDisabled();
+  }
+  // Não registrar valores pessoais nem tokens nos logs.
+  test.info().annotations.push({type:'módulo',description:module.route+': '+(all?'registros presentes':'sem registros para detalhes')});
+}
+for(const [device,viewport] of [
+  ['notebook',{width:1280,height:900}],
+  ['celular',{width:390,height:844}]
+]){
+  for(const role of ['administrador','operador']){
+    test('Appsmith publicado: '+role+' em '+device+' — cinco módulos somente leitura',async({page})=>{
+      test.skip(process.env.MAGIKA_E2E_AUTH!=='true','Exige disparo autenticado em homologação');
+      test.skip(!site,'URL publicada não configurada');
+      test.skip(!process.env[(role==='administrador'?'MAGIKA_ADMIN':'MAGIKA_OPERATOR')+'_EMAIL'],
+        'Conta de homologação não configurada');
+      await page.setViewportSize(viewport);
+      const frame=await signIn(page,role);
+      for(const module of modules)await test.step(module.title,()=>checkModule(frame,module));
+    });
+  }
+}
