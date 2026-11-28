@@ -1,0 +1,57 @@
+{
+  "animateLoading": true,
+  "borderRadius": "0.5rem",
+  "bottomRow": 201,
+  "dynamicBindingPathList": [
+    {
+      "key": "isVisible"
+    }
+  ],
+  "dynamicHeight": "FIXED",
+  "dynamicTriggerPathList": [
+    {
+      "key": "onOptionChange"
+    }
+  ],
+  "fontFamily": "{{appsmith.theme.fontFamily.appFont}}",
+  "isLoading": false,
+  "isVisible": "{{AuthMagika.operadorOuAdmin()}}",
+  "key": "msgtype004",
+  "leftColumn": 10,
+  "maxDynamicHeight": 9000,
+  "minDynamicHeight": 4,
+  "mobileBottomRow": 201,
+  "mobileLeftColumn": 0,
+  "mobileRightColumn": 24,
+  "mobileTopRow": 192,
+  "needsErrorInfo": false,
+  "originalBottomRow": 201,
+  "originalTopRow": 192,
+  "parentColumnSpace": 6.84375,
+  "parentId": "0",
+  "parentRowSpace": 10,
+  "renderMode": "CANVAS",
+  "responsiveBehavior": "fill",
+  "rightColumn": 54,
+  "topRow": 192,
+  "type": "SELECT_WIDGET",
+  "version": 1,
+  "widgetId": "msgtype004",
+  "widgetName": "SelectTipoModelo",
+  "minHeight": 4,
+  "label": "Tipo de aviso",
+  "labelPosition": "Top",
+  "placeholderText": "Selecione",
+  "isRequired": true,
+  "isReadOnly": false,
+  "isDisabled": false,
+  "autoFocus": false,
+  "tooltip": "",
+  "textColor": "#26383A",
+  "labelTextColor": "#26383A",
+  "defaultOptionValue": "acesso_proximo_vencimento",
+  "sourceData": "[{\"label\":\"Acesso próximo do vencimento\",\"value\":\"acesso_proximo_vencimento\"},{\"label\":\"Acesso vencido\",\"value\":\"acesso_vencido\"},{\"label\":\"Remoção pendente\",\"value\":\"remocao_pendente\"}]",
+  "optionLabel": "label",
+  "optionValue": "value",
+  "onOptionChange": "{{Promise.all([InputModeloMensagem.setValue((CentralMagika.modeloSelecionado(SelectTipoModelo.selectedOptionValue) || {}).mensagem || ''), InputModeloDias.setValue(String((CentralMagika.modeloSelecionado(SelectTipoModelo.selectedOptionValue) || {}).antecedencia_dias ?? 7))])}}"
+}
