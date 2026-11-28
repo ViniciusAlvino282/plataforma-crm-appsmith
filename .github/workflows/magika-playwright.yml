@@ -52,7 +52,7 @@ jobs:
           echo "Dashboard usa o snapshot autenticado; consultas antigas ausentes."
 
   paginacao-fixture:
-    name: Paginacao e pesquisa com 53 alunos ficticios
+    name: Paginacao, pesquisa e detalhes com dados ficticios
     needs: regressao-local
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -66,7 +66,7 @@ jobs:
       - name: Instalar Chromium para os testes
         run: npx playwright install --with-deps chromium
       - name: Testar 25+ registros sem login nem dados reais
-        run: npx playwright test -c playwright.config.cjs tests/e2e/pagination-local.spec.cjs
+        run: npx playwright test -c playwright.config.cjs tests/e2e/pagination-local.spec.cjs tests/e2e/module-lists.spec.cjs
 
   navegador:
     name: Homologacao browser (somente manual)
