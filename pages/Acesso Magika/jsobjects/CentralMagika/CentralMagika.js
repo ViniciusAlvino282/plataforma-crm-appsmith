@@ -238,6 +238,38 @@ export default {
       this.modeloStatus = "Histórico indisponível.";
       return false;
     }
+  },
+
+  async alterarAtivoModelo(tipo) {
+    if (!AuthMagika.administrador()) {
+      this.modeloStatus = "Somente o administrador pode ativar ou desativar modelos.";
+      return false;
+    }
+    const modelo = this.modeloSelecionado(tipo);
+    if (!modelo || !modelo.id) {
+      this.modeloStatus = "Salve o modelo antes de ativá-lo.";
+      return false;
+    }
+    const token = AuthMagika.accessToken;
+    const novoEstado = !modelo.ativo;
+    this.carregandoModelo = true;
+    try {
+      const alterado = await Q_Modelos_Ativar.run({
+        accessToken:token,configId:modelo.id,ativo:novoEstado
+      });
+      if (token !== AuthMagika.accessToken || !AuthMagika.administrador()) return false;
+      if (!alterado || typeof alterado!=="object" || alterado.ativo!==novoEstado) {
+        throw new Error("Ativação não confirmada");
+      }
+      await this.carregarModelos(modelo.bot_id);
+      this.modeloStatus = novoEstado
+        ? "Modelo ativado pelo administrador; valerá para futuras notificações."
+        : "Modelo desativado. Envios futuros usarão a mensagem padrão.";
+      return true;
+    } catch (_) {
+      this.modeloStatus = "Alteração de ativação não confirmada.";
+      return false;
+    } finally { this.carregandoModelo = false; }
   }
 
 };
