@@ -26,6 +26,30 @@
       {
         "name": "carregando",
         "value": "false"
+      },
+      {
+        "name": "botModeloId",
+        "value": "\"\""
+      },
+      {
+        "name": "modelos",
+        "value": "[]"
+      },
+      {
+        "name": "previaMensagem",
+        "value": "\"\""
+      },
+      {
+        "name": "historicoModelos",
+        "value": "[]"
+      },
+      {
+        "name": "modeloStatus",
+        "value": "\"\""
+      },
+      {
+        "name": "carregandoModelo",
+        "value": "false"
       }
     ]
   }
