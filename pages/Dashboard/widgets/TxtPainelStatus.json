@@ -5,6 +5,9 @@
   "dynamicBindingPathList": [
     {
       "key": "text"
+    },
+    {
+      "key": "isVisible"
     }
   ],
   "dynamicHeight": "AUTO_HEIGHT",
@@ -13,12 +16,11 @@
   "fontSize": "0.85rem",
   "fontStyle": "BOLD",
   "isLoading": false,
-  "isVisible": true,
+  "isVisible": "{{!PainelSeguro.autenticado()}}",
   "key": "ms6status17",
   "leftColumn": 17,
   "maxDynamicHeight": 9000,
   "minDynamicHeight": 4,
-  "minWidth": 450,
   "mobileBottomRow": 36,
   "mobileLeftColumn": 0,
   "mobileRightColumn": 24,
