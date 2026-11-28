@@ -24,20 +24,20 @@ As nove consultas PostgreSQL antigas e a consulta de auditoria foram **removidas
 | Alunos: nome, e-mail, telefone, curso, turma, situação e validade | Sim | Sim, leitura | Não |
 | Grupos WhatsApp: nome, turma, autorização, conectividade, modo de operação | Sim | Sim, leitura | Não |
 | Acessos vencidos e próximos do vencimento | Sim | Sim, leitura | Não |
-| Pagamentos individuais | Sim | Pendente de decisão | Não |
-| Notificações e operações de remoção individuais | Sim | Pendente de decisão | Não |
+| Pagamentos pendentes (somente leitura) | Sim | Sim | Não |
+| Notificações pendentes e remoções pendentes (somente leitura) | Sim | Sim | Não |
 | Edição financeira, configuração crítica ou mutação WhatsApp | Não (RPC somente leitura) | Não (RPC somente leitura) | Não |
 
 A RPC limita listas a 200 registros por categoria; indicadores usam contagens completas. Isso exige paginação antes de uso real em escala.
 A lista de grupos exibe **metadados dos grupos**, não todos os participantes individualmente; consulta de participantes e permissões de operação deve ser implementada separadamente, se necessária.
-A revisão em 28/11/2026 corrige a restrição indevida do operador: gestão do negócio exige leitura dos alunos, grupos e acessos.
+A revisão em 28/11/2026 corrige a restrição indevida do operador: gestão do negócio exige leitura dos alunos, grupos, acessos, notificações e pendências. Migration adicional `20261128015947_magika_dashboard_operador_leitura_pendencias_v3.sql` aplicada no Supabase. A tela Pagamentos apresenta somente `vw_pagamentos_pendentes`, não histórico completo; na data da auditoria existem 15 pagamentos totais e zero pendentes. A Central de Operações apresenta resumo e detalhes de remoções pendentes; não executa mutações.
 
 ## Homologação necessária no Appsmith
 
 1. No Git Sync, selecionar a branch `feature/dashboard-rpc-seguro` após conferir se não há alterações locais pendentes. Não usar `Discard & pull` sem revisão e cópia de segurança.
 2. Abrir Dashboard: antes de login, o widget `Custom1` deve estar invisível. As consultas antigas `Q_Dashboard`, `Q_Alunos` etc. não devem existir nesta branch.
 3. Administrador: login, conferir indicadores 17 alunos, 3 cursos ativos, 4 turmas, 13 matrículas e listas administrativas (valores de referência temporários no ambiente de desenvolvimento).
-4. Operador: login em outra sessão, conferir agregados, cursos, detalhes de alunos, metadados dos grupos e acessos; pagamentos individuais, notificações e operações sensíveis continuam restritos até decisão.
+4. Operador: login em outra sessão, conferir agregados, cursos, detalhes de alunos, metadados dos grupos e acessos; pagamentos pendentes, notificações e remoções pendentes disponíveis para leitura; ações de escrita continuam bloqueadas.
 5. Conta sem perfil, senha incorreta e sem token: a RPC não deve retornar dados.
 6. Sair: esconder dados e limpar token; confirmar no Debug se o logout remoto foi aceito. Após recarregar a página, exigir novo login.
 7. Verificar a expiração do JWT, reautenticação e respostas atrasadas sem reexibir dados.
