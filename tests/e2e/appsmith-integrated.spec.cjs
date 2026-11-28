@@ -63,19 +63,32 @@ async function findLoginAction(page){
 }
 
 async function ensureCrmLogin(page){
-  // Verifica o login interno do Magika antes de inserir credenciais do Supabase.
-  // Uma tela do próprio Appsmith pode ter campos de email/senha, mas não é o CRM.
+  // O carregamento inicial do Appsmith ocorre depois de domcontentloaded.
+  // Nunca preencher credenciais do Supabase se o login interno Magika
+  // não estiver efetivamente visível.
   const expected='/app/magika-crm/dashboard-6afa7f75524496b7e04efa6a';
-  const location=new URL(page.url());
   const marker=page.getByText('Acesso ao Magika CRM',{exact:true});
-  const present=await marker.isVisible().catch(()=>false);
-  if(location.pathname!==expected || !present){
+  let seen=false;
+  try {
+    await expect(marker).toBeVisible({timeout:25000});
+    seen=true;
+  } catch {
+    seen=false;
+  }
+  const location=new URL(page.url());
+  if(location.pathname!==expected || !seen){
     const ui=await page.evaluate(()=>({
-      appLoginHeadingVisible:Array.from(document.querySelectorAll('h1,h2,h3')).some(el=>el.getClientRects().length && /appsmith/i.test(el.textContent||'')),
-      magikaHeadingVisible:Array.from(document.querySelectorAll('h1,h2,h3')).some(el=>el.getClientRects().length && /Acesso ao Magika CRM/.test(el.textContent||''))
+      visibleMagikaLoginText:Array.from(document.querySelectorAll('body *'))
+        .some(el=>el.children.length===0 && el.getClientRects().length>0 &&
+          /Acesso ao Magika CRM/i.test(el.textContent||'')),
+      visibleEmailField:Boolean(document.querySelector('input[type="email"]')?.getClientRects().length),
+      visiblePasswordField:Boolean(document.querySelector('input[type="password"]')?.getClientRects().length),
+      buttonCount:Array.from(document.querySelectorAll('button,[role="button"]'))
+        .filter(el=>el.getClientRects().length>0).length,
+      appsmithSignInText:Boolean(document.body?.innerText?.includes('Sign in to Vinicius Alvino'))
     }));
-    throw new Error('PRECHECK_APPSMITH_LOGIN_GATE: tela do login interno Magika não carregada; nenhuma credencial de teste foi preenchida. Página atual: '+
-      location.origin+location.pathname+'; diagnóstico: '+JSON.stringify(ui));
+    throw new Error('PRECHECK_APPSMITH_LOGIN_GATE: não foi possível confirmar o login interno do Magika após aguardar a renderização; nenhuma credencial preenchida. Página: '+
+      location.origin+location.pathname+'; diagnóstico estrutural: '+JSON.stringify(ui));
   }
 }
 
