@@ -46,5 +46,5 @@
   "buttonColor": "#24545A",
   "buttonVariant": "PRIMARY",
   "isDisabled": "{{PainelSeguro.carregando || !InputPainelEmail.isValid || !InputPainelSenha.text}}",
-  "onClick": "{{(async () => {\n  const result = await PainelSeguro.entrar(InputPainelEmail.text, InputPainelSenha.text);\n  await resetWidget(\"InputPainelSenha\", true);\n  showAlert(result ? \"Painel autorizado: \"+result.perfil : \"Falha na autenticação do painel\", result ? \"success\" : \"error\");\n})()}}"
+  "onClick": "{{(async () => {\n  const result = await PainelSeguro.entrar(InputPainelEmail.text, InputPainelSenha.text);\n  await resetWidget(\"InputPainelSenha\", true);\n  if (!result) showAlert(\"Falha na autenticação do painel\", \"error\");\n})()}}"
 }
