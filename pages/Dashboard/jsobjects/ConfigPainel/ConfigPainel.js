@@ -14,6 +14,11 @@ export default {
   botParametros: null,
   botSessoes: [],
   botStatus: "",
+  preferencias: null,
+  usuarios: [],
+  solicitacoesReinicio: [],
+  statusSeguranca: "",
+  statusReinicio: "",
 
   autorizado() {
     return PainelSeguro.autenticado() && ["administrador","operador"].includes(PainelSeguro.perfil);
@@ -35,17 +40,24 @@ export default {
     this.botParametros = null;
     this.botSessoes = [];
     this.botStatus = "";
+    this.preferencias = null;
+    this.usuarios = [];
+    this.solicitacoesReinicio = [];
+    this.statusSeguranca = "";
+    this.statusReinicio = "";
   },
 
   dados() {
-    if (!this.autorizado()) return {bots:[], modelos:[],botId:"",perfil:"",status:"Sessão ausente.",previa:"",historico:[],carregando:false,gerais:null,auditoriaConfig:[],carregamentoGeral:"",carregamentoAuditoria:"",botParametros:null,botSessoes:[],botStatus:""};
+    if (!this.autorizado()) return {bots:[], modelos:[],botId:"",perfil:"",status:"Sessão ausente.",previa:"",historico:[],carregando:false,gerais:null,auditoriaConfig:[],carregamentoGeral:"",carregamentoAuditoria:"",botParametros:null,botSessoes:[],botStatus:"",preferencias:null,usuarios:[],solicitacoesReinicio:[],statusSeguranca:"",statusReinicio:""};
     return {
       bots:this.bots,modelos:this.modelos,botId:this.botId,
       perfil:PainelSeguro.perfil,status:this.status,previa:this.previa,
       historico:this.historico,carregando:this.carregando,
       gerais:this.gerais,auditoriaConfig:this.auditoriaConfig,
       carregamentoGeral:this.carregamentoGeral,carregamentoAuditoria:this.carregamentoAuditoria,
-      botParametros:this.botParametros,botSessoes:this.botSessoes,botStatus:this.botStatus
+      botParametros:this.botParametros,botSessoes:this.botSessoes,botStatus:this.botStatus,
+      preferencias:this.preferencias,usuarios:this.usuarios,solicitacoesReinicio:this.solicitacoesReinicio,
+      statusSeguranca:this.statusSeguranca,statusReinicio:this.statusReinicio
     };
   },
 
@@ -186,7 +198,7 @@ export default {
       const dados=await Q_Config_Gerais.run({accessToken:token});
       if (this.geracao!==geracao || !this.autorizado() || PainelSeguro.accessToken!==token) return false;
       if (!dados || typeof dados!=="object" || Array.isArray(dados) || dados.code) throw new Error("Resposta inválida");
-      this.gerais={nome:String(dados.nome||""),tema:String(dados.tema||"")};
+      this.gerais={nome:String(dados.nome||""),tema:String(dados.tema||""),idioma:String(dados.idioma||"pt-BR"),fuso_horario:String(dados.fuso_horario||"America/Sao_Paulo"),moeda:String(dados.moeda||"BRL")};
       this.carregamentoGeral="Configurações gerais consultadas.";
       return true;
     } catch (_) {
@@ -363,6 +375,110 @@ export default {
       this.botStatus="Cadastro atualizado. Conexão WhatsApp inalterada.";
       return true;
     }catch(_){this.botStatus="Edição bloqueada ou não confirmada; não altere bot operacional.";return false;}
+  },
+
+  async carregarSeguranca() {
+    if(!this.autorizado())return false;
+    const token=PainelSeguro.accessToken,geracao=this.geracao;
+    try{
+      const pref=await Q_Config_Prefs.run({accessToken:token});
+      if(this.geracao!==geracao || !this.autorizado() || PainelSeguro.accessToken!==token)return false;
+      if(!pref || typeof pref!=="object" || pref.code)throw new Error("Preferências inválidas");
+      this.preferencias={tema:pref.tema,tamanho_fonte:pref.tamanho_fonte};
+      this.usuarios=[];
+      if(PainelSeguro.perfil==="administrador"){
+        const users=await Q_Config_Usuarios.run({accessToken:token});
+        if(this.geracao!==geracao || !this.autorizado() || PainelSeguro.accessToken!==token)return false;
+        if(!Array.isArray(users))throw new Error("Lista inválida");
+        this.usuarios=users.map(u=>({email:u.email,perfil:u.perfil,ativo:u.ativo,usuario_id:u.usuario_id}));
+      }
+      this.statusSeguranca="Preferências e autorizações consultadas.";
+      return true;
+    }catch(_){this.statusSeguranca="Falha na consulta de preferências ou usuários.";return false;}
+  },
+
+  async salvarPreferencias(d){
+    if(!this.autorizado())return false;
+    const tema=String(d?.tema||""),fonte=String(d?.fonte||"");
+    if(!["claro","escuro"].includes(tema)||!["normal","grande","extra_grande"].includes(fonte)){
+      this.statusSeguranca="Preferências inválidas.";return false;
+    }
+    const token=PainelSeguro.accessToken,geracao=this.geracao;
+    try{
+      const p=await Q_Config_PrefsSalvar.run({accessToken:token,tema,fonte});
+      if(this.geracao!==geracao || !this.autorizado() || PainelSeguro.accessToken!==token)return false;
+      if(!p || p.tema!==tema || p.tamanho_fonte!==fonte)throw new Error("Falha ao confirmar");
+      this.preferencias={tema:p.tema,tamanho_fonte:p.tamanho_fonte};
+      this.statusSeguranca="Preferências pessoais salvas.";
+      return true;
+    }catch(_){this.statusSeguranca="Não foi possível salvar as preferências.";return false;}
+  },
+
+  async salvarParametrosGerais(d){
+    if(!this.autorizado() || PainelSeguro.perfil!=="administrador")return false;
+    const idioma=String(d?.idioma||""),fuso=String(d?.fuso||"");
+    if(!["pt-BR","en-US"].includes(idioma)||!["America/Sao_Paulo","America/Recife","UTC"].includes(fuso)){
+      this.carregamentoGeral="Idioma ou fuso não permitido nesta interface.";return false;
+    }
+    const token=PainelSeguro.accessToken,geracao=this.geracao;
+    try{
+      const p=await Q_Config_GlobalParametros.run({accessToken:token,idioma,fuso});
+      if(this.geracao!==geracao||!this.autorizado()||PainelSeguro.accessToken!==token)return false;
+      if(!p || p.idioma!==idioma || p.fuso_horario!==fuso)throw new Error("Alteração não confirmada");
+      await this.carregarGerais();
+      this.carregamentoGeral="Idioma e fuso atualizados. Regras das turmas não foram alteradas.";
+      return true;
+    }catch(_){this.carregamentoGeral="Não foi possível confirmar idioma/fuso.";return false;}
+  },
+
+  async carregarReinicios(){
+    if(!this.autorizado())return false;
+    const token=PainelSeguro.accessToken,geracao=this.geracao;
+    try{
+      const lista=await Q_Config_RestartListar.run({accessToken:token});
+      if(this.geracao!==geracao||!this.autorizado()||PainelSeguro.accessToken!==token)return false;
+      if(!Array.isArray(lista))throw new Error("Lista inválida");
+      this.solicitacoesReinicio=lista.map(x=>({
+        id:x.id,bot:x.bot,bot_id:x.bot_id,status:x.status,
+        justificativa:x.justificativa,created_at:x.created_at,solicitante_id:x.solicitante_id
+      }));
+      this.statusReinicio="Solicitações consultadas. Aprovação não executa o bot.";
+      return true;
+    }catch(_){this.statusReinicio="Falha na consulta de reinícios.";return false;}
+  },
+
+  async solicitarReinicio(d){
+    if(!this.autorizado())return false;
+    const botId=String(d?.botId||""),justificativa=String(d?.justificativa||"").trim();
+    if(!this.bots.some(b=>b.id===botId)||justificativa.length<10||justificativa.length>500){
+      this.statusReinicio="Selecione bot e justificativa entre 10 e 500 caracteres.";return false;
+    }
+    const token=PainelSeguro.accessToken,geracao=this.geracao;
+    try{
+      const r=await Q_Config_RestartSolicitar.run({accessToken:token,botId,justificativa});
+      if(this.geracao!==geracao||!this.autorizado()||PainelSeguro.accessToken!==token)return false;
+      if(!r?.id||r.status!=="pendente_aprovacao")throw new Error("Inesperado");
+      await this.carregarReinicios();
+      this.statusReinicio="Solicitação registrada; administrador deve avaliar. Nenhum reinício executado.";
+      return true;
+    }catch(_){this.statusReinicio="Não foi possível registrar. Pode existir outra solicitação pendente.";return false;}
+  },
+
+  async decidirReinicio(d){
+    if(!this.autorizado()||PainelSeguro.perfil!=="administrador"){
+      this.statusReinicio="Somente administrador pode decidir.";return false;
+    }
+    const id=String(d?.id||""),aprovar=d?.aprovar===true;
+    if(!this.solicitacoesReinicio.some(s=>s.id===id&&s.status==="pendente_aprovacao"))return false;
+    const token=PainelSeguro.accessToken,geracao=this.geracao;
+    try{
+      const r=await Q_Config_RestartDecidir.run({accessToken:token,solicitacaoId:id,aprovar,justificativa:String(d?.justificativa||"")});
+      if(this.geracao!==geracao||!this.autorizado()||PainelSeguro.accessToken!==token)return false;
+      if(!r?.id)throw new Error("Inesperado");
+      await this.carregarReinicios();
+      this.statusReinicio=aprovar?"Aprovada administrativamente; aguardando executor WhatsApp ainda não integrado.":"Solicitação rejeitada.";
+      return true;
+    }catch(_){this.statusReinicio="Não foi possível registrar a decisão.";return false;}
   }
 
 };
