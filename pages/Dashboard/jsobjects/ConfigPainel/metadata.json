@@ -1,0 +1,44 @@
+{
+  "gitSyncId": "6afa7f75524496b7e04efa68_befc13a0-315a-4bcf-997b-50f83b630001",
+  "id": "Dashboard_ConfigPainel",
+  "unpublishedCollection": {
+    "name": "ConfigPainel",
+    "pageId": "Dashboard",
+    "pluginId": "js-plugin",
+    "pluginType": "JS",
+    "variables": [
+      {
+        "name": "bots",
+        "value": "[]"
+      },
+      {
+        "name": "modelos",
+        "value": "[]"
+      },
+      {
+        "name": "botId",
+        "value": "\"\""
+      },
+      {
+        "name": "status",
+        "value": "\"\""
+      },
+      {
+        "name": "previa",
+        "value": "\"\""
+      },
+      {
+        "name": "historico",
+        "value": "[]"
+      },
+      {
+        "name": "carregando",
+        "value": "false"
+      },
+      {
+        "name": "geracao",
+        "value": "0"
+      }
+    ]
+  }
+}
