@@ -104,8 +104,8 @@ jobs:
         run: npm install --no-save --no-package-lock --ignore-scripts @playwright/test@1.65.1
       - name: Instalar navegador
         run: npx playwright install --with-deps chromium
-      - name: Testar Dashboard no Appsmith
-        run: npx playwright test -c playwright.config.cjs
+      - name: Homologar versão publicada, login e cinco módulos em desktop e mobile
+        run: npx playwright test -c playwright.config.cjs tests/e2e/appsmith-integrated.spec.cjs
       - name: Enviar relatorio apenas textual (sem capturas de alunos ou tokens)
         if: always()
         uses: actions/upload-artifact@v4
