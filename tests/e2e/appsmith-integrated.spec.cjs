@@ -33,6 +33,35 @@ async function widgetFrame(page){
   },{timeout:30000,message:'Custom Widget não foi localizado na versão publicada'}).toBe(true);
   return found;
 }
+// Prefere o widget de login nomeado pelo Appsmith, sem depender do accessible name.
+// O texto "Entrar" pode estar em um elemento interno não anunciado como botão.
+// Diagnóstico não imprime email, senha, conteúdo de inputs ou dados de alunos.
+async function findLoginAction(page){
+  const selectors=[
+    page.locator('[data-widgetname="BtnPainelEntrar"] button'),
+    page.locator('[data-widgetname="BtnPainelEntrar"] [role="button"]'),
+    page.locator('[data-widgetname="BtnPainelEntrar"]'),
+    page.getByText('Entrar',{exact:true}),
+    page.getByRole('button',{name:/entrar/i})
+  ];
+  for(const candidate of selectors){
+    if(await candidate.count()){
+      for(let i=0;i<Math.min(3,await candidate.count());i++){
+        const item=candidate.nth(i);
+        if(await item.isVisible())return item;
+      }
+    }
+  }
+  const diagnostics=await page.evaluate(()=>{
+    const named=document.querySelectorAll('[data-widgetname="BtnPainelEntrar"]').length;
+    const buttons=Array.from(document.querySelectorAll('button,[role="button"]'));
+    const visible=buttons.filter(el=>Boolean(el.getClientRects().length)).length;
+    return {namedWidgetCount:named,buttonElements:buttons.length,visibleButtonElements:visible,
+      loginEmailVisible:Boolean(document.querySelector('input[type="email"]')?.getClientRects().length)};
+  });
+  throw new Error('Ação de entrada não localizada na tela publicada. Diagnóstico sem dados sensíveis: '+JSON.stringify(diagnostics));
+}
+
 async function signIn(page,role){
   validateTarget();
   const prefix=role==='administrador'?'MAGIKA_ADMIN':'MAGIKA_OPERATOR';
@@ -41,7 +70,7 @@ async function signIn(page,role){
   await page.goto(site,{waitUntil:'domcontentloaded'});
   await page.locator('input[type="email"]').first().fill(email);
   await page.locator('input[type="password"]').first().fill(pass);
-  await page.getByRole('button',{name:/^Entrar(?: no painel)?$/i}).first().click();
+  await (await findLoginAction(page)).click();
   const frame=await widgetFrame(page);
   await expect(frame.locator('[data-page="students"]')).toHaveCount(1);
   return frame;
@@ -98,7 +127,7 @@ test('Appsmith publicado: entrada exige autenticação sem expor CRM',async({pag
   await page.goto(site,{waitUntil:'domcontentloaded'});
   await expect(page.locator('input[type="email"]').first()).toBeVisible();
   await expect(page.locator('input[type="password"]').first()).toBeVisible();
-  await expect(page.getByRole('button',{name:/^Entrar(?: no painel)?$/i}).first()).toBeVisible();
+  await expect(await findLoginAction(page)).toBeVisible();
 });
 
 for(const [device,viewport] of [
