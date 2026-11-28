@@ -4,7 +4,7 @@
 
 Esta branch foi criada a partir de `feature/auth-ui-recovery` para substituir o Dashboard PostgreSQL compartilhado por uma única RPC autenticada. A branch anterior preserva o painel original; a `master` e a versão publicada não foram modificadas.
 
-**Banco:** `public.crm_dashboard_snapshot()` delega a `magika_private.crm_dashboard_snapshot()` (`SECURITY DEFINER`, `search_path=''`) e valida `auth.uid()` com perfil ativo `magika_private.perfil()`. Somente `authenticated` tem `EXECUTE`. Migration registrada no repositório backend como `20261127061846_magika_dashboard_snapshot_autenticado_v1.sql` e aplicada no Supabase de desenvolvimento atual.
+**Banco:** `public.crm_dashboard_snapshot()` delega a `magika_private.crm_dashboard_snapshot()` (`SECURITY DEFINER`, `search_path=''`) e valida `auth.uid()` com perfil ativo `magika_private.perfil()`. Somente `authenticated` tem `EXECUTE`. Migrations registradas no backend: `20261127061846_magika_dashboard_snapshot_autenticado_v1.sql` (base) e `20261128015120_magika_dashboard_operador_leitura_alunos_grupos_acessos_v2.sql` (correção das permissões de leitura). Ambas aplicadas ao Supabase atual.
 
 **Appsmith:** a página `Dashboard` dispõe de:
 - `Q_Painel_Login`: login individual por Supabase Auth (REST).
@@ -20,20 +20,24 @@ As nove consultas PostgreSQL antigas e a consulta de auditoria foram **removidas
 
 | Dado | Administrador | Operador | Usuário sem perfil / anon |
 |---|---|---|---|
-| Indicadores agregados | Sim | Sim | Não |
-| Catálogo de cursos (sem matrículas individuais) | Sim | Sim | Não |
-| Nome, e-mail, telefone e status de alunos | Sim | Não | Não |
-| Acessos, pagamentos, grupos, notificações e remoções individuais | Sim, campos selecionados | Não | Não |
-| Edição financeira, acesso ou WhatsApp | Não (somente leitura) | Não | Não |
+| Indicadores agregados e cursos | Sim | Sim | Não |
+| Alunos: nome, e-mail, telefone, curso, turma, situação e validade | Sim | Sim, leitura | Não |
+| Grupos WhatsApp: nome, turma, autorização, conectividade, modo de operação | Sim | Sim, leitura | Não |
+| Acessos vencidos e próximos do vencimento | Sim | Sim, leitura | Não |
+| Pagamentos individuais | Sim | Pendente de decisão | Não |
+| Notificações e operações de remoção individuais | Sim | Pendente de decisão | Não |
+| Edição financeira, configuração crítica ou mutação WhatsApp | Não (RPC somente leitura) | Não (RPC somente leitura) | Não |
 
-A RPC limita listas operacionais a 200 registros por categoria; contagens são completas. Antes de produção, criar paginação server-side e decidir quais campos individuais o operador realmente necessita. A ausência dessas listas para o operador é intencional, não erro.
+A RPC limita listas a 200 registros por categoria; indicadores usam contagens completas. Isso exige paginação antes de uso real em escala.
+A lista de grupos exibe **metadados dos grupos**, não todos os participantes individualmente; consulta de participantes e permissões de operação deve ser implementada separadamente, se necessária.
+A revisão em 28/11/2026 corrige a restrição indevida do operador: gestão do negócio exige leitura dos alunos, grupos e acessos.
 
 ## Homologação necessária no Appsmith
 
 1. No Git Sync, selecionar a branch `feature/dashboard-rpc-seguro` após conferir se não há alterações locais pendentes. Não usar `Discard & pull` sem revisão e cópia de segurança.
 2. Abrir Dashboard: antes de login, o widget `Custom1` deve estar invisível. As consultas antigas `Q_Dashboard`, `Q_Alunos` etc. não devem existir nesta branch.
 3. Administrador: login, conferir indicadores 17 alunos, 3 cursos ativos, 4 turmas, 13 matrículas e listas administrativas (valores de referência temporários no ambiente de desenvolvimento).
-4. Operador: login em outra sessão, conferir agregados e cursos, sem a lista de alunos, pagamentos ou dados WhatsApp.
+4. Operador: login em outra sessão, conferir agregados, cursos, detalhes de alunos, metadados dos grupos e acessos; pagamentos individuais, notificações e operações sensíveis continuam restritos até decisão.
 5. Conta sem perfil, senha incorreta e sem token: a RPC não deve retornar dados.
 6. Sair: esconder dados e limpar token; confirmar no Debug se o logout remoto foi aceito. Após recarregar a página, exigir novo login.
 7. Verificar a expiração do JWT, reautenticação e respostas atrasadas sem reexibir dados.
