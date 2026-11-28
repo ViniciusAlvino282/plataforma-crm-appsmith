@@ -49,9 +49,15 @@ test('Supabase: admin e operador possuem escopos diferentes no snapshot', async 
   expect(operator.perfil).toBe('operador');
   expect(operator.dashboard).toHaveLength(1);
   expect(operator.courses).toBeInstanceOf(Array);
-  for (const field of ['students', 'access', 'accessUpcoming', 'payments',
-    'groups', 'notifications', 'operations']) {
-    expect(operator[field], 'Operador nao deve receber a lista ' + field).toEqual([]);
+  // Operador administra alunos, turmas, grupos e vencimentos: precisa dos detalhes.
+  for (const field of ['students', 'access', 'accessUpcoming', 'groups']) {
+    expect(operator[field], 'Operador deve receber a lista ' + field)
+      .toEqual(admin[field]);
+  }
+  expect(operator.students.length).toBeGreaterThan(0);
+  // Financeiro e operacoes sensiveis continuam com escopo restrito.
+  for (const field of ['payments', 'notifications', 'operations']) {
+    expect(operator[field], 'Lista restrita ao administrador: ' + field).toEqual([]);
   }
   expect(operator.dashboard[0].alunos).toBe(admin.dashboard[0].alunos);
 });
