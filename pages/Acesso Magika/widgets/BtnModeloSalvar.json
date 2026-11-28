@@ -1,0 +1,47 @@
+{
+  "animateLoading": true,
+  "borderRadius": "{{appsmith.theme.borderRadius.appBorderRadius}}",
+  "bottomRow": 244,
+  "dynamicBindingPathList": [
+    {
+      "key": "isVisible"
+    }
+  ],
+  "dynamicHeight": "FIXED",
+  "dynamicTriggerPathList": [
+    {
+      "key": "onClick"
+    }
+  ],
+  "fontFamily": "{{appsmith.theme.fontFamily.appFont}}",
+  "isLoading": false,
+  "isVisible": "{{AuthMagika.operadorOuAdmin()}}",
+  "key": "msgsave008",
+  "leftColumn": 10,
+  "maxDynamicHeight": 9000,
+  "minDynamicHeight": 4,
+  "mobileBottomRow": 244,
+  "mobileLeftColumn": 0,
+  "mobileRightColumn": 24,
+  "mobileTopRow": 237,
+  "needsErrorInfo": false,
+  "originalBottomRow": 244,
+  "originalTopRow": 237,
+  "parentColumnSpace": 6.84375,
+  "parentId": "0",
+  "parentRowSpace": 10,
+  "renderMode": "CANVAS",
+  "responsiveBehavior": "fill",
+  "rightColumn": 54,
+  "topRow": 237,
+  "type": "BUTTON_WIDGET",
+  "version": 1,
+  "widgetId": "msgsave008",
+  "widgetName": "BtnModeloSalvar",
+  "minHeight": 4,
+  "text": "Salvar modelo",
+  "buttonColor": "#24545A",
+  "buttonVariant": "PRIMARY",
+  "isDisabled": "{{CentralMagika.carregando}}",
+  "onClick": "{{CentralMagika.salvarModelo(SelectBotModelo.selectedOptionValue, SelectTipoModelo.selectedOptionValue, InputModeloMensagem.text, InputModeloDias.text)}}"
+}
