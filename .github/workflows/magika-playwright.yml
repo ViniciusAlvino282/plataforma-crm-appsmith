@@ -51,6 +51,23 @@ jobs:
           grep -Fq "PainelSeguro.snapshot" pages/Dashboard/widgets/Custom1.json
           echo "Dashboard usa o snapshot autenticado; consultas antigas ausentes."
 
+  paginacao-fixture:
+    name: Paginacao e pesquisa com 53 alunos ficticios
+    needs: regressao-local
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Instalar Playwright isoladamente (sem alterar lockfile)
+        run: npm install --no-save --no-package-lock --ignore-scripts @playwright/test@1.65.1
+      - name: Instalar Chromium para os testes
+        run: npx playwright install --with-deps chromium
+      - name: Testar 25+ registros sem login nem dados reais
+        run: npx playwright test -c playwright.config.cjs tests/e2e/pagination-local.spec.cjs
+
   navegador:
     name: Homologacao browser (somente manual)
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.app_url != '' }}
