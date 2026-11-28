@@ -243,12 +243,14 @@ export default {
     const token=PainelSeguro.accessToken,geracao=this.geracao;
     this.carregamentoAuditoria="Consultando auditoria...";
     try {
-      const [lista,usuarios]=await Promise.all([
+      const [historico,acessos,usuarios]=await Promise.all([
         Q_Config_Auditoria.run({accessToken:token}),
+        Q_Config_AuditoriaAcessos.run({accessToken:token}),
         Q_Config_Usuarios.run({accessToken:token})
       ]);
       if (this.geracao!==geracao || !this.autorizado() || PainelSeguro.accessToken!==token) return false;
-      if (!Array.isArray(lista) || !Array.isArray(usuarios)) throw new Error("Auditoria inválida");
+      if (!Array.isArray(historico) || !Array.isArray(acessos) || !Array.isArray(usuarios)) throw new Error("Auditoria inválida");
+      const lista=historico.concat(acessos).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at))).slice(0,150);
       const emailPorId=new Map(usuarios.map(x=>[x.usuario_id,String(x.email||"")]));
       this.auditoriaConfig=lista.map(x=>({
         tabela:String(x.tabela||""),operacao:String(x.operacao||""),
