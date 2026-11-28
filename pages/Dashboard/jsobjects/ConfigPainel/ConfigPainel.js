@@ -372,9 +372,11 @@ export default {
     }
     const botId=String(d?.botId||""),nome=String(d?.nome||"").trim(),
       telefone=String(d?.telefone||"").trim();
-    if(!this.bots.some(b=>b.id===botId) || !nome || nome.length>120 ||
-       (telefone && !/^\+[1-9]\d{7,14}$/.test(telefone))){
-      this.botStatus="Informe bot, nome e número válido.";return false;
+    const botExistente=this.bots.find(b=>b.id===botId);
+    if(!botExistente || !nome || nome.length>120 ||
+       (telefone && !/^\+[1-9]\d{7,14}$/.test(telefone)) ||
+       (!telefone && botExistente.telefone!=="Não configurado")){
+      this.botStatus="Informe bot, nome e número completo. Não é permitido apagar um telefone já cadastrado.";return false;
     }
     const token=PainelSeguro.accessToken,geracao=this.geracao;
     try{
