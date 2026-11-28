@@ -7,6 +7,10 @@ export default {
   historico: [],
   carregando: false,
   geracao: 0,
+  gerais: null,
+  auditoriaConfig: [],
+  carregamentoGeral: "",
+  carregamentoAuditoria: "",
 
   autorizado() {
     return PainelSeguro.autenticado() && ["administrador","operador"].includes(PainelSeguro.perfil);
@@ -21,14 +25,20 @@ export default {
     this.previa = "";
     this.historico = [];
     this.carregando = false;
+    this.gerais = null;
+    this.auditoriaConfig = [];
+    this.carregamentoGeral = "";
+    this.carregamentoAuditoria = "";
   },
 
   dados() {
-    if (!this.autorizado()) return {bots:[], modelos:[],botId:"",perfil:"",status:"Sessão ausente.",previa:"",historico:[],carregando:false};
+    if (!this.autorizado()) return {bots:[], modelos:[],botId:"",perfil:"",status:"Sessão ausente.",previa:"",historico:[],carregando:false,gerais:null,auditoriaConfig:[],carregamentoGeral:"",carregamentoAuditoria:""};
     return {
       bots:this.bots,modelos:this.modelos,botId:this.botId,
       perfil:PainelSeguro.perfil,status:this.status,previa:this.previa,
-      historico:this.historico,carregando:this.carregando
+      historico:this.historico,carregando:this.carregando,
+      gerais:this.gerais,auditoriaConfig:this.auditoriaConfig,
+      carregamentoGeral:this.carregamentoGeral,carregamentoAuditoria:this.carregamentoAuditoria
     };
   },
 
@@ -159,5 +169,69 @@ export default {
       return true;
     } catch (_) {this.status="Falha na alteração do estado do modelo.";return false;}
     finally { if(this.geracao===geracao)this.carregando=false; }
+  },
+
+  async carregarGerais() {
+    if (!this.autorizado()) return false;
+    const token=PainelSeguro.accessToken, geracao=this.geracao;
+    this.carregamentoGeral="Consultando configurações...";
+    try {
+      const dados=await Q_Config_Gerais.run({accessToken:token});
+      if (this.geracao!==geracao || !this.autorizado() || PainelSeguro.accessToken!==token) return false;
+      if (!dados || typeof dados!=="object" || Array.isArray(dados) || dados.code) throw new Error("Resposta inválida");
+      this.gerais={nome:String(dados.nome||""),tema:String(dados.tema||"")};
+      this.carregamentoGeral="Configurações gerais consultadas.";
+      return true;
+    } catch (_) {
+      if(this.geracao===geracao)this.carregamentoGeral="Não foi possível consultar as configurações gerais.";
+      return false;
+    }
+  },
+
+  async carregarBots() {
+    if (!this.autorizado()) return false;
+    const token=PainelSeguro.accessToken, geracao=this.geracao;
+    try {
+      const dados=await Q_Config_Bots.run({accessToken:token});
+      if (this.geracao!==geracao || !this.autorizado() || PainelSeguro.accessToken!==token) return false;
+      if (!Array.isArray(dados)) throw new Error("Lista inválida");
+      this.bots=dados.map(b=>({
+        id:b.id,nome:String(b.nome||"Bot"),
+        ativo:b.ativo===true,
+        habilitado_operacao:b.habilitado_operacao===true,
+        telefone:b.telefone?String(b.telefone).replace(/.(?=.{4})/g,"•"):"Não configurado"
+      }));
+      this.status="Bots consultados. Nenhuma conexão foi alterada.";
+      return true;
+    } catch (_) {
+      if(this.geracao===geracao)this.status="Falha ao consultar bots.";
+      return false;
+    }
+  },
+
+  async carregarAuditoria() {
+    if (!this.autorizado()) return false;
+    if(PainelSeguro.perfil!=="administrador") {
+      this.auditoriaConfig=[];
+      this.carregamentoAuditoria="Auditoria administrativa restrita ao administrador.";
+      return false;
+    }
+    const token=PainelSeguro.accessToken,geracao=this.geracao;
+    this.carregamentoAuditoria="Consultando auditoria...";
+    try {
+      const lista=await Q_Config_Auditoria.run({accessToken:token});
+      if (this.geracao!==geracao || !this.autorizado() || PainelSeguro.accessToken!==token) return false;
+      if (!Array.isArray(lista)) throw new Error("Auditoria inválida");
+      this.auditoriaConfig=lista.map(x=>({
+        tabela:String(x.tabela||""),operacao:String(x.operacao||""),
+        data:String(x.created_at||""),usuario:String(x.usuario_id||"").slice(0,8)
+      }));
+      this.carregamentoAuditoria="Auditoria consultada.";
+      return true;
+    } catch (_) {
+      if(this.geracao===geracao)this.carregamentoAuditoria="Falha na consulta de auditoria.";
+      return false;
+    }
   }
+
 };
