@@ -222,6 +222,8 @@ export default {
       }));
       this.status="Bots consultados. Nenhuma conexão foi alterada.";
       if (this.bots.length) await this.carregarDetalhesBot(this.botId || this.bots[0].id);
+      // Solicitações pertencem ao acompanhamento, não à conexão WhatsApp.
+      await this.carregarReinicios();
       return true;
     } catch (_) {
       if(this.geracao===geracao)this.status="Falha ao consultar bots.";
