@@ -1,0 +1,99 @@
+name: MAGIKA CRM - Testes Playwright
+on:
+  push:
+    branches:
+      - feature/dashboard-rpc-seguro
+    paths:
+      - ".github/workflows/magika-playwright.yml"
+      - "tests/**"
+      - "playwright.config.cjs"
+  workflow_dispatch:
+    inputs:
+      app_url:
+        description: "URL completa do Dashboard em homologacao no Appsmith (nao use o editor)"
+        required: false
+        type: string
+      run_authenticated:
+        description: "Testar login dos perfis com secrets de homologacao"
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: magika-playwright-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  regressao-local:
+    name: Regressao JS sem credenciais
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Validar regras locais de seguranca e sessao
+        run: node --test tests/*.test.cjs
+      - name: Verificar que Supabase nao libera RPC sem JWT
+        run: node --test tests/api/*.test.cjs
+      - name: Confirmar que queries PG legadas foram removidas do Dashboard
+        shell: bash
+        run: |
+          if find pages/Dashboard/queries -type f \
+              | grep -E '/Q_(Dashboard|Alunos|Cursos|AcessosVencidos|AcessosProximosVencimento|PagamentosPendentes|Grupos|NotificacoesPendentes|RemocoesPendentes|AuditarConexaoPG)/'; then
+            echo "::error::Queries PostgreSQL privilegiadas continuam nesta branch."
+            exit 1
+          fi
+          grep -Fq "PainelSeguro.snapshot" pages/Dashboard/widgets/Custom1.json
+          echo "Dashboard usa o snapshot autenticado; consultas antigas ausentes."
+
+  navegador:
+    name: Homologacao browser (somente manual)
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.app_url != '' }}
+    needs: regressao-local
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      MAGIKA_E2E_URL: ${{ inputs.app_url }}
+      MAGIKA_E2E_AUTH: ${{ inputs.run_authenticated }}
+      MAGIKA_ADMIN_EMAIL: ${{ secrets.MAGIKA_E2E_ADMIN_EMAIL }}
+      MAGIKA_ADMIN_PASSWORD: ${{ secrets.MAGIKA_E2E_ADMIN_PASSWORD }}
+      MAGIKA_OPERATOR_EMAIL: ${{ secrets.MAGIKA_E2E_OPERATOR_EMAIL }}
+      MAGIKA_OPERATOR_PASSWORD: ${{ secrets.MAGIKA_E2E_OPERATOR_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Verificar destino e secrets antes do navegador
+        shell: bash
+        run: |
+          node - <<'NODE'
+          const u = new URL(process.env.MAGIKA_E2E_URL || '');
+          if (u.protocol !== 'https:' || u.hostname !== 'vinicius-alvino.appsmith.com' || u.username || u.password || u.search || u.hash) {
+            throw new Error('Use somente URL HTTPS da instancia Appsmith aprovada, sem query, hash ou credenciais.');
+          }
+          if (process.env.MAGIKA_E2E_AUTH === 'true') {
+            const keys=['MAGIKA_ADMIN_EMAIL','MAGIKA_ADMIN_PASSWORD','MAGIKA_OPERATOR_EMAIL','MAGIKA_OPERATOR_PASSWORD'];
+            if (keys.some(k => !process.env[k])) throw new Error('Faltam os quatro secrets MAGIKA_E2E_* para testes autenticados.');
+          }
+          console.log('Destino homologado; nenhuma credencial sera impressa.');
+          NODE
+      - name: Instalar Playwright fixado
+        run: npm install --no-save --no-package-lock --ignore-scripts @playwright/test@1.65.1
+      - name: Instalar navegador
+        run: npx playwright install --with-deps chromium
+      - name: Testar Dashboard no Appsmith
+        run: npx playwright test -c playwright.config.cjs
+      - name: Enviar relatorio apenas textual (sem capturas de alunos ou tokens)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: magika-playwright-resultado-${{ github.run_id }}
+          path: playwright-report/
+          if-no-files-found: ignore
+          retention-days: 3
