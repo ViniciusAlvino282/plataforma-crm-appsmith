@@ -4,6 +4,12 @@ export default {
   auditoria: [],
   status: "",
   carregando: false,
+  botModeloId: '',
+  modelos: [],
+  previaMensagem: '',
+  historicoModelos: [],
+  modeloStatus: '',
+  carregandoModelo: false,
 
   limpar() {
     this.configuracoes = null;
@@ -11,6 +17,11 @@ export default {
     this.auditoria = [];
     this.status = "";
     this.carregando = false;
+    this.botModeloId = '';
+    this.modelos = [];
+    this.previaMensagem = '';
+    this.historicoModelos = [];
+    this.modeloStatus = '';
   },
 
   async carregar() {
@@ -33,6 +44,10 @@ export default {
       }
       this.configuracoes = config;
       this.bots = Array.isArray(bots) ? bots : [];
+      if (this.bots.length && this.bots[0].id) {
+        try { await this.carregarModelos(this.bots[0].id); }
+        catch (_) { this.modeloStatus = "Modelos indisponíveis."; }
+      }
       if (AuthMagika.administrador()) {
         try {
           const audit = await Q_CRM_ConsultarAuditoria.run({ accessToken });
@@ -130,5 +145,99 @@ export default {
     }
     this.status = "Edição não confirmada, mas a causa do erro não foi validada. Consulte o Debug do Appsmith.";
     return false;
+  },
+
+  modeloSelecionado(tipo) {
+    return this.modelos.find(m => m.tipo_notificacao === tipo) || null;
+  },
+
+  async carregarModelos(botId) {
+    if (!AuthMagika.operadorOuAdmin() || !AuthMagika.accessToken || !botId) return false;
+    const token = AuthMagika.accessToken;
+    this.carregandoModelo = true;
+    try {
+      const dados = await Q_Modelos_Listar.run({accessToken:token,botId});
+      if (token !== AuthMagika.accessToken) return false;
+      if (!Array.isArray(dados)) throw new Error("Lista inválida");
+      this.botModeloId = botId;
+      this.modelos = dados;
+      this.modeloStatus = dados.length ? "Modelos carregados." : "Nenhum modelo cadastrado para este bot.";
+      return true;
+    } catch (_) {
+      this.modeloStatus = "Modelos indisponíveis ou consulta não autorizada.";
+      return false;
+    } finally { this.carregandoModelo = false; }
+  },
+
+  async previsualizarModelo(mensagem) {
+    if (!AuthMagika.operadorOuAdmin()) return false;
+    this.previaMensagem = "";
+    const token = AuthMagika.accessToken;
+    try {
+      const retorno = await Q_Modelos_Preview.run({
+        accessToken: token, mensagem: String(mensagem || ""),
+        variaveis: {nome_aluno:"Aluno de exemplo", nome_curso:"Curso de exemplo",
+          data_vencimento:"30/11/2026",nome_grupo:"Grupo de exemplo",nome_turma:"Turma de exemplo"}
+      });
+      if (token !== AuthMagika.accessToken) return false;
+      if (typeof retorno !== "string") throw new Error("Prévia inválida");
+      this.previaMensagem = retorno;
+      this.modeloStatus = "Pré-visualização. Nenhuma mensagem foi enviada.";
+      return true;
+    } catch (_) {
+      this.modeloStatus = "Não foi possível gerar a prévia. Confira os marcadores.";
+      return false;
+    }
+  },
+
+  async salvarModelo(botId, tipo, mensagem, dias) {
+    if (!AuthMagika.operadorOuAdmin()) return false;
+    const texto = String(mensagem || "").trim();
+    const antecedencia = Number(dias);
+    if (!botId || !['acesso_proximo_vencimento','acesso_vencido','remocao_pendente'].includes(tipo) ||
+      !texto || texto.length > 4000 || !Number.isInteger(antecedencia) || antecedencia < 0 || antecedencia > 365) {
+      this.modeloStatus = "Informe bot, tipo, mensagem e antecedência entre 0 e 365 dias.";
+      return false;
+    }
+    const token = AuthMagika.accessToken;
+    this.carregandoModelo = true;
+    try {
+      const salvo = await Q_Modelos_Salvar.run({
+        accessToken: token, botId, tipo, mensagem: texto, antecedencia
+      });
+      if (token !== AuthMagika.accessToken || !AuthMagika.operadorOuAdmin()) return false;
+      if (!salvo || typeof salvo !== "object" || salvo.code || salvo.tipo_notificacao !== tipo) {
+        throw new Error("Resposta inesperada");
+      }
+      await this.carregarModelos(botId);
+      this.modeloStatus = salvo.ativo
+        ? "Modelo atualizado para futuras notificações."
+        : "Modelo salvo como inativo. Ativação separada da edição.";
+      return true;
+    } catch (_) {
+      this.modeloStatus = "Gravação não confirmada. Confira o Debug.";
+      return false;
+    } finally { this.carregandoModelo = false; }
+  },
+
+  async carregarHistoricoModelo(tipo) {
+    if (!AuthMagika.operadorOuAdmin()) return false;
+    const modelo = this.modeloSelecionado(tipo);
+    if (!modelo || !modelo.id) {
+      this.historicoModelos = [];
+      this.modeloStatus = "Salve o modelo para consultar o histórico.";
+      return false;
+    }
+    try {
+      const dados = await Q_Modelos_Historico.run({
+        accessToken: AuthMagika.accessToken, configId: modelo.id
+      });
+      this.historicoModelos = Array.isArray(dados) ? dados : [];
+      return true;
+    } catch (_) {
+      this.modeloStatus = "Histórico indisponível.";
+      return false;
+    }
   }
+
 };
