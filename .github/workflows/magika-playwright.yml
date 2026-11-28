@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       app_url:
-        description: "URL completa do Dashboard em homologacao no Appsmith (nao use o editor)"
+        description: "URL publicada do Magika CRM com branch feature/dashboard-rpc-seguro (nao use o editor)"
         required: false
         type: string
       run_authenticated:
@@ -90,10 +90,8 @@ jobs:
         shell: bash
         run: |
           node - <<'NODE'
-          const u = new URL(process.env.MAGIKA_E2E_URL || '');
-          if (u.protocol !== 'https:' || u.hostname !== 'vinicius-alvino.appsmith.com' || u.username || u.password || u.search || u.hash) {
-            throw new Error('Use somente URL HTTPS da instancia Appsmith aprovada, sem query, hash ou credenciais.');
-          }
+          const { validateMagikaAppsmithUrl } = require('./tests/e2e/appsmith-url.cjs');
+          validateMagikaAppsmithUrl(process.env.MAGIKA_E2E_URL || '');
           if (process.env.MAGIKA_E2E_AUTH === 'true') {
             const keys=['MAGIKA_ADMIN_EMAIL','MAGIKA_ADMIN_PASSWORD','MAGIKA_OPERATOR_EMAIL','MAGIKA_OPERATOR_PASSWORD'];
             if (keys.some(k => !process.env[k])) throw new Error('Faltam os quatro secrets MAGIKA_E2E_* para testes autenticados.');
