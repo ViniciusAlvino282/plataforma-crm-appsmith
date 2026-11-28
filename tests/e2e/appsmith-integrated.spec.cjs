@@ -15,13 +15,8 @@ const modules = [
 ];
 const site = process.env.MAGIKA_E2E_URL || '';
 
-function validateTarget(){
-  const url = new URL(site);
-  if(url.protocol!=='https:' || url.hostname!=='vinicius-alvino.appsmith.com' ||
-      url.username || url.password || url.search || url.hash) {
-    throw new Error('Destino inválido: use URL publicada HTTPS no Appsmith aprovado');
-  }
-}
+const {validateMagikaAppsmithUrl}=require('./appsmith-url.cjs');
+function validateTarget(){return validateMagikaAppsmithUrl(site);}
 async function widgetFrame(page){
   let found;
   await expect.poll(async()=>{
