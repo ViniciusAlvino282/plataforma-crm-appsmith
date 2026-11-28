@@ -1,0 +1,1 @@
+{"p_bot_id":"{{this.params.botId}}","p_limite":{{this.params.limite}},"p_intervalo":{{this.params.intervalo}}}
