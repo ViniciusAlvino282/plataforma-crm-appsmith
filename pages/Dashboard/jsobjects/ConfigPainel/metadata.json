@@ -118,6 +118,10 @@
       {
         "name": "cursoResultado",
         "value": "null"
+      },
+      {
+        "name": "cursoConteudoSituacao",
+        "value": "\"\""
       }
     ]
   }
