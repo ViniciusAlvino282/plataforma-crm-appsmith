@@ -88,6 +88,44 @@ test('ordenação decrescente preserva a ação do aluno correto', async ({ page
   await expect(page.locator('#drawerBody h2')).toHaveText('Aluno Teste 053');
 });
 
+test('nome do aluno abre seus cartões sem depender da última coluna', async ({page})=>{
+  await abrirListaDeTeste(page);
+  const header=page.locator('#content .panel thead th');
+  await expect(header).toHaveCount(6);
+  await expect(header.filter({hasText:'Detalhes'})).toHaveCount(0);
+  const row=page.locator('#tableBody tr:visible').first();
+  const name=row.locator('td:first-child .student-name-button');
+  await expect(name).toHaveText('Aluno Teste 001');
+  await name.click();
+  await expect(page.locator('#detail')).toHaveClass(/open/);
+  await expect(page.locator('#drawerBody h2')).toHaveText('Aluno Teste 001');
+  await expect(page.locator('#drawerBody')).toContainText('Turma Fictícia');
+  await page.locator('#closeDrawer').click();
+  await expect(name).toBeFocused();
+});
+test('nome continua acessível por teclado no celular após pesquisa e ordenação',async ({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await abrirListaDeTeste(page);
+  await page.getByRole('searchbox',{name:'Pesquisar registros'}).fill('Aluno Teste 053');
+  const name=page.locator('#tableBody tr:visible .student-name-button');
+  await expect(name).toHaveCount(1);
+  await expect(name).toHaveAttribute('aria-label','Ver detalhes de Aluno Teste 053');
+  await name.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#drawerBody h2')).toHaveText('Aluno Teste 053');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#detail')).not.toHaveClass(/open/);
+  await expect(name).toBeFocused();
+});
+test('prévia da Visão geral também abre os detalhes pelo nome',async({page})=>{
+  await abrirListaDeTeste(page);
+  await page.evaluate(()=>go('overview'));
+  const name=page.locator('#content .grid-main .student-name-button').first();
+  await expect(name).toHaveText('Aluno Teste 001');
+  await name.click();
+  await expect(page.locator('#drawerBody h2')).toHaveText('Aluno Teste 001');
+});
+
 test('menu mobile recolhe ao selecionar a página atual sem perder o conteúdo', async ({page})=>{
   await abrirListaDeTeste(page);
   await page.setViewportSize({width:390,height:844});
