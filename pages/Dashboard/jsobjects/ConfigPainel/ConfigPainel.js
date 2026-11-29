@@ -642,8 +642,8 @@ export default {
       return candidato;
     } catch(e) {
       if(this.geracao!==geracao)return false;
-      const code=String(e?.response?.data?.code||e?.responseMeta?.statusCode||e?.status||
-        e?.code||e?.message||"ERRO").replace(/[^A-Za-z0-9_-]/g,"").slice(0,32);
+      const code=String(e?.response?.data?.code||e?.code||e?.responseMeta?.statusCode||
+        e?.status||e?.message||"ERRO").replace(/[^A-Za-z0-9_-]/g,"").slice(0,32);
       const msg=code==="23505"?"Já existe um curso com esse endereço amigável. Escolha outro.":
         code==="42501"||code==="401"||code==="403"?
         "Acesso negado ao salvar curso. Verifique sua sessão e permissões.":
