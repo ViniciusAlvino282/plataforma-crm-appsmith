@@ -87,3 +87,27 @@ test('ordenação decrescente preserva a ação do aluno correto', async ({ page
   await page.locator('#tableBody tr:visible').first().getByRole('button', {name:/Ver detalhes/}).click();
   await expect(page.locator('#drawerBody h2')).toHaveText('Aluno Teste 053');
 });
+
+test('menu mobile recolhe ao selecionar a página atual sem perder o conteúdo', async ({page})=>{
+  await abrirListaDeTeste(page);
+  await page.setViewportSize({width:390,height:844});
+  const menu=page.locator('#sidebar');
+  const toggle=page.locator('#mobileMenu');
+  const search=page.locator('#tableSearch');
+  await search.fill('Aluno Teste 053');
+  await expect(page.locator('#tableBody tr:visible')).toHaveCount(1);
+  await toggle.click();
+  await expect(menu).toHaveClass(/open/);
+  await menu.locator('[data-page="students"]').click();
+  await expect(menu).not.toHaveClass(/open/);
+  await expect(page.locator('#crumb')).toHaveText('Alunos');
+  await expect(search).toHaveValue('Aluno Teste 053');
+  await expect(page.locator('#tableBody tr:visible')).toHaveCount(1);
+  await toggle.click();
+  await menu.locator('[data-page="overview"]').click();
+  await expect(menu).not.toHaveClass(/open/);
+  await expect(page.locator('#crumb')).toHaveText('Visão geral');
+  await toggle.click();
+  await menu.locator('[data-page="overview"]').click();
+  await expect(menu).not.toHaveClass(/open/);
+});
