@@ -231,23 +231,25 @@ test('UX: criar conteudo por ações visíveis agrupadas, sem dropdown misto',()
 });
 
 
-test('UX: ações abrem formulário em diálogo sem empurrá-lo para o fim da página',()=>{
+test('UX: editor de curso expande sob a ação correspondente, sem pop-up',()=>{
  for(const doc of ['srcDoc','uncompiledSrcDoc']){
   const source=widget[doc].js;
   const css=widget[doc].css;
-  assert.match(source,/courseItemModalOpen=false/);
-  assert.match(source,/function openCourseItemModal\(type\)/);
-  assert.match(source,/role="dialog"/);
-  assert.match(source,/aria-modal="true"/);
+  assert.match(source,/courseItemEditorOpen=false/);
+  assert.match(source,/function openCourseItemEditor\(type\)/);
+  assert.match(source,/function closeCourseItemEditor\(\)/);
+  assert.match(source,/id="courseInlineEditor"/);
   assert.match(source,/id="courseItemForm"/);
-  assert.match(source,/id="courseModalCancel"/);
-  assert.match(source,/id="courseModalClose"/);
+  assert.match(source,/id="courseInlineCancel"/);
+  assert.match(source,/id="courseInlineClose"/);
   assert.match(source,/if\(e\.key==='Escape'\)/);
-  assert.match(source,/if\(e\.key!=='Tab'\)return/);
-  assert.match(source,/button\.onclick=\(\)=>openCourseItemModal/);
-  assert.match(css,/course-modal-backdrop/);
-  assert.match(css,/position:fixed/);
-  assert.match(css,/course-modal-fields\{[^}]*overflow-y:auto/);
+  assert.match(source,/button\.onclick=\(\)=>openCourseItemEditor/);
+  assert.match(source,/inlineContentEditor\('conteudo'\)/);
+  assert.match(source,/inlineContentEditor\('materiais'\)/);
+  assert.match(source,/inlineContentEditor\('encontro'\)/);
+  assert.doesNotMatch(source,/id="courseModalBackdrop"/);
+  assert.doesNotMatch(source,/role="dialog"/);
+  assert.match(css,/course-inline-editor/);
   assert.match(css,/@media\(max-width:640px\)/);
  }
 });
