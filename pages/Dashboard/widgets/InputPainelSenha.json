@@ -11,7 +11,7 @@
   "dynamicTriggerPathList": [],
   "fontFamily": "{{appsmith.theme.fontFamily.appFont}}",
   "isLoading": false,
-  "isVisible": "{{!PainelSeguro.autenticado()}}",
+  "isVisible": "{{PainelSeguro.inicializado && !PainelSeguro.restaurando && !PainelSeguro.autenticado()}}",
   "key": "ms6pass13",
   "leftColumn": 17,
   "maxDynamicHeight": 9000,
