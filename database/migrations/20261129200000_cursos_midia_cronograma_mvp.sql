@@ -127,12 +127,7 @@ begin
    v_url:=nullif(btrim(p_dados->>'url_externa'),'');
    v_tipo:=nullif(p_dados->>'tipo_midia','');
    if v_tipo not in ('capa','banner','folder','galeria') then raise exception 'Tipo de imagem invalido';end if;
-   if v_url is null or v_url !~* '^https://[^[:space:]]+
- end if;
- return v_id;
-end $$;
-
- or length(v_url)>2000
+   if v_url is null or v_url !~* '^https://[^[:space:]]+$' or length(v_url)>2000
    then raise exception 'URL HTTPS obrigatoria';end if;
    if not exists(select 1 from public.cursos where id=v_curso and status_publicacao<>'arquivado')
    then raise exception 'Curso inexistente ou arquivado';end if;
@@ -142,12 +137,7 @@ end $$;
    v_turma:=nullif(p_dados->>'turma_id','')::uuid;
    v_curso:=nullif(p_dados->>'curso_id','')::uuid;
    v_url:=nullif(btrim(p_dados->>'url_transmissao'),'');
-   if v_url is not null and (v_url !~* '^https://[^[:space:]]+
- end if;
- return v_id;
-end $$;
-
- or length(v_url)>2000)
+   if v_url is not null and (v_url !~* '^https://[^[:space:]]+$' or length(v_url)>2000)
    then raise exception 'URL de encontro invalida';end if;
    select t.fuso_horario into v_fuso from public.turmas t join public.cursos c on c.id=t.curso_id
      where t.id=v_turma and t.curso_id=v_curso and c.status_publicacao<>'arquivado';
