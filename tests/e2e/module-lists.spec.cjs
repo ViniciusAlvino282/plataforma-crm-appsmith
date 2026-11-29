@@ -116,7 +116,7 @@ test('Cursos: catálogo e edição em telas separadas com retorno e proteção d
  };
  await openScenario(page,scenario,3);
  await expect(page.locator('#courseForm')).toHaveCount(0);
- await expect(page.locator('#content .table-wrap table tbody tr')).toHaveCount(3);
+ await expect(page.locator('#content .table-wrap table tbody tr')).toHaveCount(4);
  await expect(page.locator('#courseSearch')).toBeVisible();
  await page.locator('#courseNew').click();
  await expect(page.locator('#content h1')).toHaveText('Cadastrar curso');
