@@ -8,8 +8,8 @@ const widget=JSON.parse(fs.readFileSync(path.join(root,'pages/Dashboard/widgets/
 test('Appsmith usa canvas desktop, não restringe aplicativo à largura mobile',()=>{
   assert.equal(app.appLayout?.type,'DESKTOP');
   assert.equal(app.unpublishedAppLayout?.type,'DESKTOP');
-  assert.equal(app.applicationDetail?.themeSetting?.appMaxWidth,'LARGE');
-  assert.equal(app.unpublishedApplicationDetail?.themeSetting?.appMaxWidth,'LARGE');
+  assert.equal(app.applicationDetail?.themeSetting?.appMaxWidth,'UNLIMITED');
+  assert.equal(app.unpublishedApplicationDetail?.themeSetting?.appMaxWidth,'UNLIMITED');
 });
 test('Custom Widget usa todas as colunas desktop e mobile do Appsmith',()=>{
   assert.equal(widget.leftColumn,0);
