@@ -10,13 +10,6 @@ const number = i => String(i).padStart(3, '0');
 
 const scenarios = [
   {
-    page: 'courses', dataset: 'courses', title: 'Cursos e turmas',
-    key: 'nome', prefix: 'Curso Teste', sortColumn: 'Curso',
-    fixture: i => ({id: 'curso-' + i, nome: 'Curso Teste ' + number(i),
-      formato: 'Gravado', quantidade_turmas: i, ativo: true}),
-    detailLabel: 'Formato', detailValue: 'Gravado'
-  },
-  {
     page: 'access', dataset: 'access', title: 'Matrículas e acessos',
     key: 'aluno', prefix: 'Aluno Acesso', sortColumn: 'Aluno',
     fixture: i => ({periodo_acesso_id: 'acesso-' + i, aluno: 'Aluno Acesso ' + number(i),
@@ -114,3 +107,32 @@ for (const scenario of scenarios) {
     await expect(page.getByRole('button',{name:'Anterior'})).toBeDisabled();
   });
 }
+
+
+test('Cursos: catálogo e edição em telas separadas com retorno e proteção de alterações',async({page})=>{
+ const scenario={
+  page:'courses',dataset:'courses',title:'Cursos e turmas',
+  fixture:i=>({id:'curso-'+i,nome:'Curso Teste '+number(i),formato:'turma',ativo:true})
+ };
+ await openScenario(page,scenario,3);
+ await expect(page.locator('#courseForm')).toHaveCount(0);
+ await expect(page.locator('#content .table-wrap table tbody tr')).toHaveCount(3);
+ await expect(page.locator('#courseSearch')).toBeVisible();
+ await page.locator('#courseNew').click();
+ await expect(page.locator('#content h1')).toHaveText('Cadastrar curso');
+ await expect(page.locator('#courseForm')).toBeVisible();
+ await expect(page.locator('#content .table-wrap table')).toHaveCount(0);
+ await page.locator('#courseForm [name=nome]').fill('Curso de exemplo');
+ page.once('dialog',dialog=>dialog.dismiss());
+ await page.locator('#courseCancel').click();
+ await expect(page.locator('#courseForm')).toBeVisible();
+ page.once('dialog',dialog=>dialog.accept());
+ await page.locator('#courseCancel').click();
+ await expect(page.locator('#content h1')).toHaveText('Cursos e turmas');
+ await expect(page.locator('#courseForm')).toHaveCount(0);
+ await page.locator('[data-course-edit]').first().click();
+ await expect(page.locator('#content h1')).toHaveText('Gerenciar curso');
+ await expect(page.locator('#courseForm [name=nome]')).toHaveValue('Curso Teste 001');
+ await page.locator('#courseBackBreadcrumb').click();
+ await expect(page.locator('#content .table-wrap table')).toBeVisible();
+});
