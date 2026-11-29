@@ -211,47 +211,78 @@ test('Módulos: falha HTTP não declara sucesso',async()=>{
 });
 
 
-test('UX: criar conteudo por ações visíveis agrupadas, sem dropdown misto',()=>{
+
+test('UX: quatro abas de cursos mostram conteúdo sem pagina interminável',()=>{
  for(const doc of ['srcDoc','uncompiledSrcDoc']){
-  const source=widget[doc].js;
-  assert.match(source,/O que você deseja adicionar\?/);
-  assert.match(source,/Conteúdo do curso/);
-  assert.match(source,/Materiais e divulgação/);
-  assert.match(source,/Aulas ao vivo/);
-  for(const type of ['modulo','aula','material','midia','encontro']){
-   assert.ok(source.includes('data-course-type="'+type+'"'),'Ação ausente: '+type);
+  const js=widget[doc].js,css=widget[doc].css;
+  for(const tab of ['gerais','programa','materiais','cronograma']){
+   assert.ok(js.includes("'"+tab+"'"),'Aba faltando: '+tab);
   }
-  assert.doesNotMatch(source,/id="courseContentType"/);
-  assert.match(source,/aria-pressed/);
-  assert.match(source,/courseContentType=next/);
-  assert.match(source,/course-action-choice/);
-  assert.match(widget[doc].css,/course-action-options/);
-  assert.match(widget[doc].css,/max-width:640px/);
+  for(const title of ['Dados gerais','Módulos e aulas','Materiais e imagens','Cronograma']){
+   assert.ok(js.includes(title),'Título não encontrado: '+title);
+  }
+  assert.match(js,/function courseManagerTabs\(\)/);
+  assert.match(js,/function selectCourseManagerTab\(tab\)/);
+  assert.match(js,/data-course-tab/);
+  assert.match(js,/courseManagerTab=id\?'programa':'gerais'/);
+  assert.match(js,/courseManagerTab==='gerais'\?courseEditorMarkup\(\):courseContentsMarkup\(\)/);
+  assert.match(js,/Salve os dados gerais do curso antes de abrir outra seção/);
+  assert.match(css,/course-manager-tabs/);
+  assert.match(css,/course-accordion/);
+  assert.match(css,/max-width:740px/);
  }
 });
-
-
-test('UX: editor de curso expande sob a ação correspondente, sem pop-up',()=>{
+test('UX: módulos expansíveis e ações de aula dentro de cada módulo',()=>{
  for(const doc of ['srcDoc','uncompiledSrcDoc']){
-  const source=widget[doc].js;
-  const css=widget[doc].css;
-  assert.match(source,/courseItemEditorOpen=false/);
-  assert.match(source,/function openCourseItemEditor\(type\)/);
-  assert.match(source,/function closeCourseItemEditor\(\)/);
-  assert.match(source,/id="courseInlineEditor"/);
-  assert.match(source,/id="courseItemForm"/);
-  assert.match(source,/id="courseInlineCancel"/);
-  assert.match(source,/id="courseInlineClose"/);
-  assert.match(source,/if\(e\.key==='Escape'\)/);
-  assert.match(source,/button\.onclick=\(\)=>openCourseItemEditor/);
-  assert.match(source,/inlineContentEditor\('conteudo'\)/);
-  assert.match(source,/inlineContentEditor\('materiais'\)/);
-  assert.match(source,/inlineContentEditor\('encontro'\)/);
-  assert.doesNotMatch(source,/id="courseModalBackdrop"/);
-  assert.doesNotMatch(source,/role="dialog"/);
-  assert.match(css,/course-inline-editor/);
-  assert.match(css,/@media\(max-width:640px\)/);
+  const js=widget[doc].js;
+  assert.match(js,/aria-expanded/);
+  assert.match(js,/function toggleCourseModule\(id\)/);
+  assert.match(js,/data-course-module/);
+  assert.match(js,/data-course-add-lesson/);
+  assert.match(js,/data-course-edit-module/);
+  assert.match(js,/data-course-edit-lesson/);
+  assert.match(js,/function editCourseItem\(type,id,moduleId\)/);
+  assert.match(js,/courseItemModulePreset/);
+  assert.match(js,/courseItemEditingId/);
+  assert.match(js,/inlineContentEditor\('conteudo'\)/);
+  assert.match(js,/inlineContentEditor\('materiais'\)/);
+  assert.match(js,/inlineContentEditor\('cronograma'\)/);
+  assert.doesNotMatch(js,/id="courseModalBackdrop"/);
+  assert.match(widget[doc].css,/course-inline-editor/);
  }
+});
+test('Atualização de módulo e aula preserva vínculo e valida perfil',()=>{
+ const migration=read('database/migrations/20261129214000_curso_editar_modulos_aulas.sql');
+ assert.match(migration,/crm_curso_item_atualizar_mvp/);
+ assert.match(migration,/auth\.uid\(\) is null/);
+ assert.match(migration,/magika_private\.perfil\(\)/);
+ assert.match(migration,/m\.curso_id=v_curso/);
+ assert.match(migration,/m\.curso_id=v_curso and c\.id=m\.curso_id/);
+ assert.match(migration,/revoke all on function public\.crm_curso_item_atualizar_mvp/);
+ assert.match(jsObject,/editando\?"crm_curso_item_atualizar_mvp":"crm_curso_item_salvar_mvp"/);
+});
+test('Atualização de aula usa RPC de edição e recarrega o programa',async()=>{
+ const curso='11111111-1111-4111-8111-111111111111';
+ const modulo='22222222-2222-4222-8222-222222222222';
+ const aula='33333333-3333-4333-8333-333333333333';
+ const calls=[];
+ const controller=new Function('PainelSeguro','fetch','showAlert',
+  jsObject.replace(/^export\s+default\s*/,'return '))(
+  {accessToken:'mock',perfil:'operador',autenticado:()=>true},
+  async(url,options)=>{
+   calls.push({url,body:JSON.parse(options.body)});
+   return url.endsWith('crm_curso_item_atualizar_mvp')?
+    {ok:true,text:async()=>JSON.stringify(aula)}:
+    {ok:true,text:async()=>JSON.stringify({curso_id:curso,modulos:[{id:modulo,aulas:[{id:aula,titulo:'Aula editada'}]}],materiais:[]})}
+  },
+  ()=>{}
+ );
+ const ok=await controller.salvarItemCurso('aula',{id:aula,curso_id:curso,titulo:'Aula editada',duracao_estimada_minutos:42});
+ assert.equal(ok,true);
+ assert.match(calls[0].url,/crm_curso_item_atualizar_mvp$/);
+ assert.equal(calls[0].body.p_dados.id,aula);
+ assert.equal(controller.cursoConteudo.modulos[0].aulas[0].titulo,'Aula editada');
+ assert.equal(controller.cursoConteudoMensagem,'Aula atualizada com sucesso.');
 });
 
 
