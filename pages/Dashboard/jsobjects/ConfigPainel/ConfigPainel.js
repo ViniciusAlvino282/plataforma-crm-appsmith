@@ -52,6 +52,7 @@ export default {
     this.cursoConteudo={curso_id:null,modulos:[],materiais:[]};
     this.cursoConteudoMensagem='';
     this.cursoConteudoSituacao='';
+    this.cursoConteudoRequisicao=0;
     this.ultimoCursoId=null;
     this.cursoResultado=null;
     this.minhasSessoes = [];
@@ -535,6 +536,7 @@ export default {
   cursoConteudo: {curso_id:null,modulos:[],materiais:[]},
   cursoConteudoMensagem: '',
   cursoConteudoSituacao: '',
+  cursoConteudoRequisicao: 0,
   ultimoCursoId: null,
   cursoResultado: null,
 
@@ -706,11 +708,14 @@ async requisicaoConteudoCurso(rota, corpo, token) {
   async carregarConteudoCurso(cursoId) {
     if(!this.autorizado()||!cursoId)return false;
     const token=PainelSeguro.accessToken,geracao=this.geracao;
+    const requisicao=++this.cursoConteudoRequisicao;
+    this.cursoConteudo={curso_id:null,modulos:[],materiais:[],midias:[],turmas:[]};
     this.cursoConteudoMensagem="Carregando programa do curso...";
     this.cursoConteudoSituacao="processando";
     try {
       const result=await this.requisicaoConteudoCurso("crm_curso_conteudo_mvp",{p_curso_id:cursoId},token);
-      if(this.geracao!==geracao||token!==PainelSeguro.accessToken||!this.autorizado())return false;
+      if(this.geracao!==geracao||this.cursoConteudoRequisicao!==requisicao||
+         token!==PainelSeguro.accessToken||!this.autorizado())return false;
       if(!result||typeof result!=="object"||!Array.isArray(result.modulos)||!Array.isArray(result.materiais))
         throw new Error("Formato inválido");
       if(String(result.curso_id||"")!==String(cursoId))throw new Error("Conteúdo de outro curso");
@@ -719,7 +724,7 @@ async requisicaoConteudoCurso(rota, corpo, token) {
       this.cursoConteudoSituacao="sucesso";
       return true;
     }catch(e){
-      if(this.geracao===geracao){
+      if(this.geracao===geracao&&this.cursoConteudoRequisicao===requisicao){
         const code=String(e?.code||"ERRO").replace(/[^A-Za-z0-9_-]/g,"").slice(0,25);
         this.cursoConteudoMensagem="Não foi possível carregar o conteúdo ("+code+").";
         this.cursoConteudoSituacao="erro";
