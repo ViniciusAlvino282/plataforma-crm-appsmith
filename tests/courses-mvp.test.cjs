@@ -253,3 +253,53 @@ test('UX: editor de curso expande sob a ação correspondente, sem pop-up',()=>{
   assert.match(css,/@media\(max-width:640px\)/);
  }
 });
+
+
+test('Confirmação de módulo é exibida somente após a RPC retornar sucesso',async()=>{
+ const curso='11111111-1111-4111-8111-111111111111';
+ const modulo='22222222-2222-4222-8222-222222222222';
+ const alerts=[];
+ let release;
+ const waiting=new Promise(resolve=>{release=resolve});
+ const controller=new Function('PainelSeguro','fetch','showAlert',
+  jsObject.replace(/^export\s+default\s*/,'return '))(
+   {accessToken:'mock',perfil:'operador',autenticado:()=>true},
+   async(url)=>url.endsWith('crm_curso_item_salvar_mvp')?
+     (await waiting,{ok:true,text:async()=>JSON.stringify(modulo)}):
+     ({ok:true,text:async()=>JSON.stringify({curso_id:curso,modulos:[{id:modulo}],materiais:[]})}),
+   (...args)=>alerts.push(args)
+ );
+ const pending=controller.salvarItemCurso('modulo',{curso_id:curso,titulo:'Introdução'});
+ assert.equal(alerts.length,0);
+ release();
+ assert.equal(await pending,true);
+ assert.deepEqual(alerts,[['Módulo salvo com sucesso.','success']]);
+ assert.equal(controller.cursoConteudoSituacao,'sucesso');
+});
+
+test('Falha de aula mostra aviso de erro e não confirma salvamento',async()=>{
+ const curso='11111111-1111-4111-8111-111111111111';
+ const alerts=[];
+ const controller=new Function('PainelSeguro','fetch','showAlert',
+  jsObject.replace(/^export\s+default\s*/,'return '))(
+   {accessToken:'mock',perfil:'operador',autenticado:()=>true},
+   async()=>({ok:false,status:400,text:async()=>JSON.stringify({code:'23514',message:'Aula inválida'})}),
+   (...args)=>alerts.push(args)
+ );
+ assert.equal(await controller.salvarItemCurso('aula',{curso_id:curso,titulo:'Aula'}),false);
+ assert.equal(alerts.length,1);
+ assert.equal(alerts[0][1],'error');
+ assert.match(alerts[0][0],/Não foi possível salvar aula/);
+ assert.equal(controller.cursoConteudoSituacao,'erro');
+});
+
+test('Mensagens de conteúdo são acessíveis e aparecem junto às ações',()=>{
+ const meta=JSON.parse(read('pages/Dashboard/jsobjects/ConfigPainel/metadata.json'));
+ assert.ok(meta.unpublishedCollection.variables.some(v=>v.name==='cursoConteudoSituacao'));
+ for(const doc of ['srcDoc','uncompiledSrcDoc']){
+  assert.match(widget[doc].js,/class="course-item-feedback/);
+  assert.match(widget[doc].js,/aria-live="polite"/);
+  assert.match(widget[doc].css,/course-item-feedback\.is-success/);
+  assert.match(widget[doc].css,/course-item-feedback\.is-error/);
+ }
+});
