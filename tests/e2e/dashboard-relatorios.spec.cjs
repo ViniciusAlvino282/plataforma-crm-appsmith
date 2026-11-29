@@ -29,6 +29,13 @@ test('Dashboard renderiza quatro gráficos com dados agregados autenticados',asy
  await expect(graphs.nth(3)).toContainText('Notificações pendentes');
  await expect(page.locator('.metric')).toHaveCount(5);
 });
+test('indicadores e alertas não repetem nomes técnicos de fontes de dados',async({page})=>{
+ await abrir(page,analytics);
+ await expect(page.locator('.metrics .metric')).toHaveCount(5);
+ await expect(page.locator('.metrics')).not.toContainText('Dados do Supabase');
+ await expect(page.locator('.ops-list')).not.toContainText('vw_');
+ await expect(page.locator('.grid-main')).toContainText('Prévia dos alunos cadastrados');
+});
 test('Dashboard mantém indicadores e informa indisponibilidade quando relatórios falham',async({page})=>{
  await abrir(page,null);
  await expect(page.locator('.metric')).toHaveCount(5);
