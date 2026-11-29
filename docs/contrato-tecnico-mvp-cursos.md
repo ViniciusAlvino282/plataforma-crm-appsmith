@@ -107,3 +107,11 @@ O curso é cadastrado uma única vez no Magika CRM; o futuro site deve consumir 
 - Testes transacionais foram executados com rollback, incluindo autenticação ausente e bloqueio de vínculos entre cursos diferentes.
 - Falta: validação visual do Appsmith após Pull, teste de login de operador e administrador, editor de alterações/remarcações com auditoria, testes com dados de homologação, Storage seguro e API pública do site.
 - Não remover a coluna `turmas.inicio_em` nem mudar o fuso padrão até compatibilizar todos os workers e regras de acesso.
+
+## 11. Ajuste de UX — catálogo separado do editor (29/11/2026)
+- Catálogo de cursos contém somente pesquisa, botões de novo/atualizar e tabela; não injeta formulário na listagem.
+- Criar/Editar abre tela interna dedicada, com título próprio, breadcrumb e botão claro de retorno.
+- Formulário preserva campos atuais e permite módulos, aulas, materiais, imagens e encontros após primeiro salvamento.
+- Confirmar descarte de alterações não salvas ao voltar ou sair para outro módulo; não expor dados de outro curso após logout.
+- Manter acessibilidade do foco de retorno, responsividade e redimensionamento nas tabelas da listagem.
+- Escopo implementado na branch; exige Pull no Appsmith e homologação visual antes de considerar liberado ao cliente.
