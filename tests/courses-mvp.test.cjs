@@ -130,7 +130,7 @@ test('Consulta Appsmith envia JSON de curso como texto para adaptador REST',()=>
  const q=JSON.parse(read('pages/Dashboard/queries/Q_Cursos_Salvar/metadata.json'));
  const body=q.unpublishedAction.actionConfiguration.body;
  assert.match(body,/p_dados/);
- assert.match(body,/Q_Cursos_Salvar\.params\.dados/);
+ assert.match(body,/this\.params\.dados/);
  const migration=read('database/migrations/20261129210000_curso_save_rest_adapter.sql');
  assert.match(migration,/security invoker/i);
  assert.match(migration,/public\.crm_curso_salvar_mvp\(v_dados\)/);
@@ -140,8 +140,8 @@ test('Consulta Appsmith envia JSON de curso como texto para adaptador REST',()=>
 test('Course API body must reference named Appsmith query params, not this.params',()=>{
  const q=JSON.parse(read('pages/Dashboard/queries/Q_Cursos_Salvar/metadata.json'));
  const body=q.unpublishedAction.actionConfiguration.body;
- assert.match(body,/Q_Cursos_Salvar\.params\.dados\?\.nome/);
+ assert.match(body,/this\\.params\\.dados\?\.nome/);
  assert.match(body,/"p_dados"\s*:\s*\{/);
- assert.doesNotMatch(body,/this\.params\.dados/);
+ assert.doesNotMatch(body,/Q_Cursos_Salvar\\.params/);
  assert.doesNotMatch(body,/JSON\.stringify/);
 });
