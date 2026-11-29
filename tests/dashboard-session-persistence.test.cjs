@@ -112,3 +112,40 @@ test('Appsmith: agendador sem referência circular ao renovar',()=>{
     assert.equal(corpo.includes('this.'+metodo+'('),false,metodo+' não deve ser chamado pelo agendador');
   }
 });
+
+test('UI: estado inicial evita exibição antecipada do login no F5',async()=>{
+ const l=lab();const a=l.newSession();
+ assert.equal(a.inicializado,false);
+ assert.equal(a.restaurando,false);
+ await a.restaurar();
+ assert.equal(a.inicializado,true);
+ assert.equal(a.restaurando,false);
+});
+test('UI: restauração pendente só libera login ao concluir',async()=>{
+ const l=lab();const a=l.newSession();
+ await a.entrar('teste@example.invalid','teste');
+ const b=l.newSession();
+ let liberar;
+ const gate=new Promise(resolve=>{liberar=resolve});
+ l.setPendingStorage(gate);
+ const pendente=b.restaurar();
+ assert.equal(b.restaurando,true);
+ assert.equal(b.inicializado,false);
+ liberar();
+ assert.deepEqual(await pendente,{perfil:'operador'});
+ assert.equal(b.restaurando,false);
+ assert.equal(b.inicializado,true);
+ await a.sair();await b.sair();
+});
+test('UI: widgets de login só aparecem após inicialização sem restauração',()=>{
+ const path=require('node:path'),fs=require('node:fs');
+ const base=path.join(__dirname,'..','pages','Dashboard','widgets');
+ for(const name of ['InputPainelEmail','InputPainelSenha','BtnPainelEntrar','TxtPainelSeguro']){
+   const w=JSON.parse(fs.readFileSync(path.join(base,name+'.json'),'utf8'));
+   assert.match(w.isVisible,/PainelSeguro[.]inicializado/);
+   assert.match(w.isVisible,/!PainelSeguro[.]restaurando/);
+   assert.match(w.isVisible,/!PainelSeguro[.]autenticado[(][)]/);
+ }
+ const status=JSON.parse(fs.readFileSync(path.join(base,'TxtPainelStatus.json'),'utf8'));
+ assert.match(status.text,/Verificando sessão/);
+});
