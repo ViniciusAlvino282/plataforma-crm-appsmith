@@ -11,7 +11,7 @@
           "value": "application/json"
         }
       ],
-      "body": "{{JSON.stringify({p_payload:JSON.stringify(this.params.dados)})}}\n",
+      "body": "{{JSON.stringify({p_dados:this.params.dados})}}\n",
       "bodyFormData": [],
       "encodeParamsToggle": true,
       "formData": {
