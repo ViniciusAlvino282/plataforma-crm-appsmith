@@ -348,3 +348,21 @@ test('Conflito de slug mostra o código PostgreSQL 23505 em vez de HTTP 409',asy
  assert.match(controller.cursoResultado.mensagem,/Já existe um curso/);
  assert.equal(events[0][1],'error');
 });
+
+
+test('Navegação F5: restaura somente o ID do curso, aba e módulos, sem credenciais',()=>{
+ assert.ok(widget.events.includes('onMagikaRouteSave'));
+ assert.ok(widget.dynamicTriggerPathList.some(x=>x.key==='onMagikaRouteSave'));
+ assert.match(widget.onMagikaRouteSave,/storeValue\('magika_route_v1'/);
+ assert.match(widget.defaultModel,/magikaSavedRoute/);
+ for(const doc of ['srcDoc','uncompiledSrcDoc']){
+  const source=widget[doc].js;
+  assert.match(source,/function magikaResumeRoute\(model\)/);
+  assert.match(source,/function magikaSaveRoute\(\)/);
+  assert.match(source,/window\.sessionStorage/);
+  assert.match(source,/magikaRouteRestored=true/);
+  assert.match(source,/magikaRouteLoadRequested=true/);
+  assert.match(source,/coursePanel\.lista/);
+  assert.match(source,/magikaSaveRoute\(\)/);
+ }
+});
