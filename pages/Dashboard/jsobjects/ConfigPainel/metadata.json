@@ -90,6 +90,18 @@
       {
         "name": "minhasSessoes",
         "value": "[]"
+      },
+      {
+        "name": "cursosGerenciaveis",
+        "value": "[]"
+      },
+      {
+        "name": "cursoMensagem",
+        "value": "\"\""
+      },
+      {
+        "name": "cursoCarregando",
+        "value": "false"
       }
     ]
   }
