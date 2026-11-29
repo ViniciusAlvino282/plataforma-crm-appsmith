@@ -51,7 +51,7 @@ test('Notebook simulado: 1366px preserva menu lateral e dashboard em duas áreas
      mobileMenu:getComputedStyle(document.getElementById('mobileMenu')).display};
  });
  expect(result.width).toBeGreaterThan(1100);
- expect(result.grid.trim().split(/\\s+/).length).toBe(2);
+ expect(result.grid.trim().split(' ').filter(Boolean).length).toBe(2);
  expect(result.sidebarPosition).not.toBe('fixed');
  expect(result.mobileMenu).toBe('none');
  await context.close();
