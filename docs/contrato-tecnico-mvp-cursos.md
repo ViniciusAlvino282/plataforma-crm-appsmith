@@ -73,3 +73,28 @@ Tela de curso (abas): Geral, Mídias, Programa, Materiais, Turmas/Cronograma, Co
 
 ## 8. Fora do MVP
 Área do aluno, vídeos hospedados internamente, certificados, geração automática de folders e integração nativa com player. Links externos continuarão disponíveis sem prometer controle de acesso sobre o serviço de terceiros.
+
+## 9. Requisito obrigatório de evolução: publicação no site do cliente
+**CUR-15 — Portabilidade e publicação de cursos no site (previsto desde o MVP, integração em fase futura).**
+O curso é cadastrado uma única vez no Magika CRM; o futuro site deve consumir um catálogo público estruturado, sem redigitação e sem acesso administrativo direto ao banco. A expressão "subir o curso para o site" poderá representar duas entregas distintas: (A) página de divulgação/venda e (B) área de ensino com aulas e materiais acessíveis ao aluno. Planejar suporte às duas, implementar primeiro (A), e só depois (B) com autenticação própria.
+
+**Contrato de dados já antecipado:**
+- Identificador estável do curso (UUID), slug amigável e único, título, subtítulo, descrição curta, descrição pública, categoria, modalidade/formato, objetivos, carga horária e imagens públicas (capa, banner, folder).
+- Relação com **ofertas comerciais** via `produtos` e, quando pertinente, `turmas`; preço e disponibilidade sempre originados de `produtos`, não duplicados no cadastro do curso.
+- Conteúdo programático público: títulos de módulos e aulas explicitamente marcados como visíveis para divulgação; nunca expor links exclusivos por padrão.
+- Imagens referenciadas por `storage_path` estável e servidas por URLs apropriadas; nunca persistir URLs assinadas expiradas como endereço permanente.
+- Situação editorial do curso (`status_publicacao`) distinta da disponibilidade comercial e da publicação no site. Curso `publicado` no CRM **não é automaticamente** curso à venda nem material liberado ao aluno.
+- API/endpoint público futuro retorna **somente campos autorizados e publicação aprovada**, paginado e com versão/updated_at para sincronização; nunca expor `crm_cursos_listar_mvp()` diretamente para consumo anônimo, pois essa RPC administrativa retorna o registro completo.
+- Integração futura preferencial: API de catálogo de leitura + publicação/revisão explícita, em vez de copiar tabelas, senhas ou dados internos para o site. A plataforma do site (WordPress, customizada ou outra) permanece a definir.
+- Possível mecanismo de sincronização futura: `curso_publicacoes_site` com `curso_id`, `canal`, `estado`, `versao`, `publicado_em`, `sincronizado_em`, `erro`, `url_publica`; **não criar enquanto não existir integração real**.
+- Área do aluno futura consulta autorização de matrícula/período em endpoint autenticado, sem usar presença no WhatsApp como comprovação de acesso; não tornar `curso_materiais.url_externa` ou `storage_path` automaticamente públicos.
+
+**Critérios de aceitação futuros:**
+1. Curso criado/alterado no CRM reflete no catálogo do site após publicação autorizada, sem recadastro.
+2. Publicação, pausa e arquivamento refletem corretamente no site, com rastreabilidade.
+3. Site pode exibir capa, descrição, ementa autorizada, turma, oferta e link de compra.
+4. Conteúdo privado, dados de alunos, links de aula ao vivo privados, pagamentos e tokens não aparecem no catálogo público.
+5. Site indisponível não impede salvar/editar curso no CRM; reprocessamento de sincronização não duplica conteúdo.
+6. A implementação independe do provedor de pagamento e continua compatível com Hotmart na transição e Mercado Pago futuramente.
+
+**Impacto na migration já proposta:** `cursos.id`, `slug`, `status_publicacao`, `updated_at`, `curso_midias`, `curso_modulos` e `curso_aulas` fornecem a base. Antes do lançamento público, adicionar a seleção explícita de ementa/atributos públicos, URL de divulgação, versão/sincronização e políticas de publicação. Nenhuma migration extra deve ser aplicada apenas para antecipar um site ainda não definido.
