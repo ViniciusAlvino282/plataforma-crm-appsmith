@@ -1,5 +1,5 @@
 # Magika CRM — Contrato técnico do MVP Cursos e Turmas
-**Estado:** proposta para revisão e homologação; NÃO implantado no Supabase nem no Appsmith.
+**Estado (29/11/2026):** núcleo de banco instalado no Supabase atual; editor e consultas implementados na branch Appsmith, aguardando Pull e homologação com admin/operador.
 **Branch:** `feature/dashboard-rpc-seguro`
 **Documento de base:** regras aprovadas do negócio (curso ≠ turma ≠ produto ≠ matrícula ≠ período ≠ participação WhatsApp).
 
@@ -98,3 +98,12 @@ O curso é cadastrado uma única vez no Magika CRM; o futuro site deve consumir 
 6. A implementação independe do provedor de pagamento e continua compatível com Hotmart na transição e Mercado Pago futuramente.
 
 **Impacto na migration já proposta:** `cursos.id`, `slug`, `status_publicacao`, `updated_at`, `curso_midias`, `curso_modulos` e `curso_aulas` fornecem a base. Antes do lançamento público, adicionar a seleção explícita de ementa/atributos públicos, URL de divulgação, versão/sincronização e políticas de publicação. Nenhuma migration extra deve ser aplicada apenas para antecipar um site ainda não definido.
+
+## 10. Atualização da implementação (29/11/2026)
+- Aplicadas no Supabase atual as migrations `magika_cursos_mvp_aditivo_v1`, `magika_cursos_conteudo_mvp_v1` e `magika_cursos_midia_cronograma_mvp_v1`.
+- Editor de cursos, módulos, aulas, materiais por link, capa/folder por URL HTTPS e encontros por turma estão preparados no Custom Widget do Appsmith, na branch existente.
+- Operações administrativas usam RPCs com `auth.uid()` e perfis privados. Admin pode alterar publicação no **catálogo interno**; isso NÃO sincroniza com o futuro site.
+- Arquivo não é enviado diretamente ao Storage nesta versão. Cadastro de imagem utiliza URL HTTPS, com tipo capa/banner/folder/galeria. Upload de arquivos e publicação pública do site permanecem pendentes.
+- Testes transacionais foram executados com rollback, incluindo autenticação ausente e bloqueio de vínculos entre cursos diferentes.
+- Falta: validação visual do Appsmith após Pull, teste de login de operador e administrador, editor de alterações/remarcações com auditoria, testes com dados de homologação, Storage seguro e API pública do site.
+- Não remover a coluna `turmas.inicio_em` nem mudar o fuso padrão até compatibilizar todos os workers e regras de acesso.
