@@ -127,6 +127,10 @@ test('Cursos: catálogo e edição em telas separadas com retorno e proteção d
  await expect(page.locator('#courseSave')).toHaveText('Salvar e continuar');
  await expect(page.locator('#content')).not.toContainText('3 cursos carregados');
  await page.locator('#courseForm [name=nome]').fill('Curso de exemplo');
+ await page.evaluate(()=>{window.__sentEvents=[];window.appsmith.triggerEvent=(name)=>{window.__sentEvents.push(name);return Promise.resolve();};});
+ await page.locator('.course-save-shortcut').click();
+ await expect.poll(()=>page.evaluate(()=>window.__sentEvents.includes('onCursoSalvar'))).toBe(true);
+ await expect(page.locator('#courseSave')).toHaveText('Salvando...');
  page.once('dialog',dialog=>dialog.dismiss());
  await page.locator('#courseCancel').click();
  await expect(page.locator('#courseForm')).toBeVisible();
