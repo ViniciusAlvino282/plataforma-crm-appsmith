@@ -51,6 +51,7 @@ export default {
     this.cursoCarregando=false;
     this.cursoConteudo={curso_id:null,modulos:[],materiais:[]};
     this.cursoConteudoMensagem='';
+    this.cursoConteudoSituacao='';
     this.ultimoCursoId=null;
     this.cursoResultado=null;
     this.minhasSessoes = [];
@@ -533,6 +534,7 @@ export default {
   cursoCarregando: false,
   cursoConteudo: {curso_id:null,modulos:[],materiais:[]},
   cursoConteudoMensagem: '',
+  cursoConteudoSituacao: '',
   ultimoCursoId: null,
   cursoResultado: null,
 
@@ -541,6 +543,7 @@ export default {
     return {lista:this.cursosGerenciaveis,status:this.cursoMensagem,
       carregando:this.cursoCarregando,perfil:PainelSeguro.perfil,
       conteudo:this.cursoConteudo,conteudoMensagem:this.cursoConteudoMensagem,
+      conteudoSituacao:this.cursoConteudoSituacao,
       ultimoCursoId:this.ultimoCursoId,resultado:this.cursoResultado};
   },
 
@@ -722,29 +725,50 @@ async requisicaoConteudoCurso(rota, corpo, token) {
   },
 
   async salvarItemCurso(tipo,dados) {
-    if(!this.autorizado()||!["modulo","aula","material","midia","encontro"].includes(tipo)||!dados)return false;
+    const labels={modulo:"Módulo",aula:"Aula",material:"Material",
+      midia:"Imagem",encontro:"Encontro"};
+    const nomeTipo=labels[tipo]||"Item";
+    const avisar=(mensagem,resultado)=>{
+      this.cursoConteudoMensagem=mensagem;
+      this.cursoConteudoSituacao=resultado;
+      if(typeof showAlert==="function"){
+        try{showAlert(mensagem,resultado==="sucesso"?"success":"error")}catch(_){}
+      }
+    };
+    if(!this.autorizado()){
+      avisar("Sua sessão não está autorizada. Entre novamente para salvar.","erro");
+      return false;
+    }
+    if(!labels[tipo]||!dados){
+      avisar("Não foi possível identificar o conteúdo que deseja salvar.","erro");
+      return false;
+    }
     const token=PainelSeguro.accessToken,geracao=this.geracao;
     const cursoId=String(dados.curso_id||"");
     if(!/^[a-f0-9-]{36}$/i.test(cursoId)){
-      this.cursoConteudoMensagem="Salve o curso antes de adicionar conteúdo.";
+      avisar("Salve o curso antes de adicionar conteúdo.","erro");
       return false;
     }
-    this.cursoConteudoMensagem="Salvando...";
+    this.cursoConteudoMensagem="Salvando "+nomeTipo.toLowerCase()+"...";
+    this.cursoConteudoSituacao="processando";
     try {
       const resposta=await this.requisicaoConteudoCurso("crm_curso_item_salvar_mvp",
         {p_tipo:tipo,p_dados:dados},token);
       if(!this.autorizado()||this.geracao!==geracao||token!==PainelSeguro.accessToken)return false;
       const id=typeof resposta==="string"?resposta.replace(/^"|"$/g,""):resposta;
-      if(typeof id!=="string"||!/^[a-f0-9-]{36}$/i.test(id))throw new Error("Retorno inválido");
+      if(typeof id!=="string"||!/^[a-f0-9-]{36}$/i.test(id))
+        throw new Error("Retorno inválido");
       const atualizado=await this.carregarConteudoCurso(cursoId);
-      if(this.geracao===geracao)this.cursoConteudoMensagem=atualizado?
-        "Item cadastrado com sucesso.":
-        "Item salvo. Não foi possível atualizar a lista; clique em Atualizar conteúdo.";
+      if(this.geracao!==geracao||!this.autorizado()||token!==PainelSeguro.accessToken)return false;
+      const mensagem=atualizado ?
+        nomeTipo+" salvo com sucesso." :
+        nomeTipo+" salvo com sucesso. A lista não foi atualizada; use Atualizar conteúdo.";
+      avisar(mensagem,"sucesso");
       return true;
     }catch(e){
       if(this.geracao===geracao){
-        const code=String(e?.code||"ERRO").replace(/[^A-Za-z0-9_-]/g,"").slice(0,25);
-        this.cursoConteudoMensagem="Não foi possível salvar o item ("+code+"). Verifique os dados.";
+        const codigo=String(e?.code||"ERRO").replace(/[^A-Za-z0-9_-]/g,"").slice(0,25);
+        avisar("Não foi possível salvar "+nomeTipo.toLowerCase()+" (código "+codigo+"). Verifique os dados.","erro");
       }
       return false;
     }
