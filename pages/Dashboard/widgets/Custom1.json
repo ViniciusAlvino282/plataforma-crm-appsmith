@@ -87,6 +87,12 @@
     },
     {
       "key": "onPainelAtualizar"
+    },
+    {
+      "key": "onCursosCarregar"
+    },
+    {
+      "key": "onCursoSalvar"
     }
   ],
   "events": [
