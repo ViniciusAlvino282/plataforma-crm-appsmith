@@ -194,3 +194,27 @@ test('Cursos: accordion expande módulo e permite adicionar e editar aula no con
  await page.locator('[data-course-edit-module="mod-1"]').click();
  await expect(page.locator('#courseItemForm [name=titulo]')).toHaveValue('Módulo de exemplo');
 });
+
+test('Celular: botão Voltar recupera seções, curso e abas sem sair do CRM',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ const scenario={
+   page:'courses',dataset:'courses',title:'Cursos e turmas',
+   fixture:i=>({id:'curso-'+i,nome:'Curso Teste '+number(i),formato:'turma',ativo:true})
+ };
+ await openScenario(page,scenario,2);
+ await expect(page.locator('#magikaMobileBack')).toBeVisible();
+ await page.evaluate(()=>window.history.back());
+ await expect(page.locator('#content h1')).toHaveText('Visão geral');
+ await page.evaluate(()=>window.history.forward());
+ await expect(page.locator('#content h1')).toHaveText('Cursos e turmas');
+ await page.locator('[data-course-edit]').first().click();
+ await expect(page.locator('#content h1')).toHaveText('Curso Teste 001');
+ await expect(page.locator('[data-course-tab=programa]')).toHaveAttribute('aria-current','page');
+ await page.locator('[data-course-tab=materiais]').click();
+ await expect(page.locator('[data-course-tab=materiais]')).toHaveAttribute('aria-current','page');
+ await page.evaluate(()=>window.history.back());
+ await expect(page.locator('[data-course-tab=programa]')).toHaveAttribute('aria-current','page');
+ await page.locator('#magikaMobileBack').click();
+ await expect(page.locator('#content h1')).toHaveText('Cursos e turmas');
+ await expect(page.locator('#courseForm')).toHaveCount(0);
+});
