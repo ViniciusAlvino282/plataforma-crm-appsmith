@@ -102,3 +102,13 @@ test('resposta de storage atrasada após logout não restaura refresh token',asy
   assert.equal(a.snapshot,null);
   assert.equal(l.storage.magika_dashboard_refresh_v1,undefined);
 });
+
+test('Appsmith: agendador não referencia ação renovar, evitando ciclo estático',()=>{
+  const start=source.indexOf('  programarRenovacao(geracao) {');
+  const end=source.indexOf('  async aceitarSessao(',start);
+  assert.ok(start>=0&&end>start,'agendador localizado');
+  const body=source.slice(start,end);
+  assert.doesNotMatch(body,/this\\.renovar\\s*\\(/);
+  assert.doesNotMatch(body,/this\\.aceitarSessao\\s*\\(/);
+  assert.doesNotMatch(body,/this\\.programarRenovacao\\s*\\(/);
+});
