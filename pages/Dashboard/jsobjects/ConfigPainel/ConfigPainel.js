@@ -713,7 +713,13 @@ async requisicaoConteudoCurso(rota, corpo, token) {
     this.cursoConteudoMensagem="Carregando programa do curso...";
     this.cursoConteudoSituacao="processando";
     try {
-      const result=await this.requisicaoConteudoCurso("crm_curso_conteudo_mvp",{p_curso_id:cursoId},token);
+      // Consultar pelo datasource REST do Appsmith, não por fetch no JSObject.
+      // O parâmetro é fornecido em this.params.cursoId na action Q_Curso_Conteudo.
+      let result=await Q_Curso_Conteudo.run({accessToken:token,cursoId:String(cursoId)});
+      if(typeof result==="string"){
+        try{result=JSON.parse(result);}catch(_){throw new Error("JSON_INVALIDO");}
+      }
+      if(Array.isArray(result)&&result.length===1&&result[0]?.curso_id)result=result[0];
       if(this.geracao!==geracao||this.cursoConteudoRequisicao!==requisicao||
          token!==PainelSeguro.accessToken||!this.autorizado())return false;
       if(!result||typeof result!=="object"||!Array.isArray(result.modulos)||!Array.isArray(result.materiais))
