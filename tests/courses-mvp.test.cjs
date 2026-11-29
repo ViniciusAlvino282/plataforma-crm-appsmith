@@ -80,3 +80,48 @@ test('UX: catálogo e formulário são telas separadas',()=>{
    assert.match(widget[doc].css,/course-page-workspace/);
  }
 });
+
+
+test('Salvar curso com sucesso confirma UUID e tentativa no modelo',async()=>{
+ const uuid='11111111-1111-4111-8111-111111111111';
+ const events=[];
+ const controller=new Function('PainelSeguro','Q_Cursos_Salvar','Q_Cursos_Lista','showAlert',
+  jsObject.replace(/^export\s+default\s*/,'return '))(
+  {accessToken:'mock',perfil:'administrador',autenticado:()=>true},
+  {run:async({dados})=>{assert.equal(dados.nome,'Curso teste');return uuid}},
+  {run:async()=>[{id:uuid,nome:'Curso teste'}]},
+  (...args)=>events.push(args)
+ );
+ const result=await controller.salvarCurso({nome:'Curso teste',formato:'turma',requestId:'tentativa-1'});
+ assert.equal(result,uuid);
+ assert.equal(controller.cursoResultado.requestId,'tentativa-1');
+ assert.equal(controller.cursoResultado.ok,true);
+ assert.equal(controller.cursoResultado.id,uuid);
+ assert.equal(controller.cursosGerenciaveis.length,1);
+ assert.equal(events[0][1],'success');
+});
+test('Erro na RPC não afirma que curso foi criado e permite nova tentativa',async()=>{
+ const events=[];
+ const controller=new Function('PainelSeguro','Q_Cursos_Salvar','Q_Cursos_Lista','showAlert',
+  jsObject.replace(/^export\s+default\s*/,'return '))(
+  {accessToken:'mock',perfil:'operador',autenticado:()=>true},
+  {run:async()=>{const e=new Error('Conflito');e.code='23505';throw e}},
+  {run:async()=>[]},
+  (...args)=>events.push(args)
+ );
+ const result=await controller.salvarCurso({nome:'Curso teste',formato:'turma',requestId:'tentativa-2'});
+ assert.equal(result,false);
+ assert.equal(controller.cursoResultado.requestId,'tentativa-2');
+ assert.equal(controller.cursoResultado.ok,false);
+ assert.match(controller.cursoResultado.mensagem,/Já existe um curso/);
+ assert.equal(controller.cursoCarregando,false);
+ assert.equal(events[0][1],'error');
+});
+test('Editor reage apenas ao resultado de sua própria tentativa',()=>{
+ const js=widget.srcDoc.js;
+ assert.match(js,/answer\.requestId===courseSaveRequestId/);
+ assert.match(js,/cursoSaveFeedback/);
+ assert.match(js,/requestId:id/);
+ assert.match(js,/Não recebemos confirmação do salvamento/);
+ assert.match(widget.onCursoSalvar,/ConfigPainel\.salvarCurso/);
+});
