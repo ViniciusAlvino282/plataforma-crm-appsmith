@@ -218,3 +218,32 @@ test('Celular: botão Voltar recupera seções, curso e abas sem sair do CRM',as
  await expect(page.locator('#content h1')).toHaveText('Cursos e turmas');
  await expect(page.locator('#courseForm')).toHaveCount(0);
 });
+
+
+test('Cursos: F5 restaura curso autenticado, aba e módulos expandidos',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ const sample={
+  page:'courses',courseId:'curso-reload-1',tab:'programa',expanded:['mod-reload-1']
+ };
+ await page.setContent('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><style>'+
+   widget.css+'</style></head><body>'+widget.html+'</body></html>');
+ await page.evaluate(route=>{
+  window.sessionStorage.setItem('magika_route_v1',JSON.stringify(route));
+  window.appsmith={model:{
+   dashboard:[],students:[],courses:[],access:[],accessUpcoming:[],payments:[],groups:[],
+   notifications:[],operations:[],coursePanel:{
+    perfil:'operador',lista:[{id:'curso-reload-1',nome:'Curso pós F5',formato:'turma'}],
+    conteudo:{curso_id:'curso-reload-1',modulos:[{id:'mod-reload-1',titulo:'Módulo persistente',
+      aulas:[{id:'aula-reload-1',titulo:'Aula validada',duracao_estimada_minutos:75}]}],materiais:[],midias:[],turmas:[]}
+   }},
+   onReady:callback=>callback(),onModelChange:()=>{},
+   updateModel:async()=>{},triggerEvent:()=>{}
+  };
+ },sample);
+ await page.addScriptTag({content:widget.js});
+ await expect(page.locator('#content h1')).toHaveText('Curso pós F5');
+ await expect(page.locator('[data-course-tab="programa"]')).toHaveAttribute('aria-current','page');
+ await expect(page.locator('[data-course-module="mod-reload-1"]')).toHaveAttribute('aria-expanded','true');
+ await expect(page.locator('.course-lesson-row')).toContainText('75 min');
+ await expect(page.locator('#courseItemForm')).toHaveCount(0);
+});
