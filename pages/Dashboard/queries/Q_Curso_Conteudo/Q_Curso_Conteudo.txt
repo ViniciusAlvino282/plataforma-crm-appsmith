@@ -1,0 +1,1 @@
+{{JSON.stringify({p_curso_id:this.params.cursoId})}}
