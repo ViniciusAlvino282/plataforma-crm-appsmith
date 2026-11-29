@@ -124,3 +124,12 @@ O curso é cadastrado uma única vez no Magika CRM; o futuro site deve consumir 
 - Migration aplicada ao Supabase atual e enviada notificação de reload do cache; log posterior mostrou **64 RPCs** carregadas em vez de 63.
 - JSObject registra por `requestId` o resultado, informa código do erro sem expor JWT e emite confirmação visual. O widget desbloqueia o botão e mantém o preenchimento em caso de falha.
 - Testes locais do controlador (sucesso/falha) e da RPC em transação com rollback passaram. Ainda é obrigatório validar a requisição HTTP real e o cadastro com a conta Administrador/Operador após Pull.
+
+## 13. Gestão de curso em abas e edição contextual (29/11/2026)
+- Tela exclusiva por curso, com abas internas **Dados gerais**, **Módulos e aulas**, **Materiais e imagens**, **Cronograma**. Cursos existentes abrem no programa; novo curso começa nos dados gerais e muda para programa após confirmar a primeira gravação.
+- A aba de programa mostra módulos recolhíveis (accordion), contagem de aulas, título e duração. **Adicionar aula** dentro do módulo já seleciona seu identificador e expande o editor próximo ao registro. Ações de **Editar módulo** e **Editar aula** preenchem os campos existentes sem criar duplicatas.
+- Abas de materiais e cronograma agrupam listagem e ações correspondentes, preservando as RPCs atuais de cadastro e consulta. A área do aluno e a publicação pública do site permanecem fora do escopo.
+- A edição existente exige nova RPC `crm_curso_item_atualizar_mvp(text,jsonb)`; autorizada para Administrador e Operador, bloqueia conteúdo inexistente/inativo/arquivado e impede alterações que cruzem os cursos. Altera somente título do módulo ou título/duração da aula; não altera a matrícula, prazo, turma ou WhatsApp.
+- Migration aditiva `20261129214000_curso_editar_modulos_aulas.sql` aplicada ao Supabase atual, testada com perfil Operador e rollback, incluindo bloqueio de IDs vinculados a outro curso.
+- Testes de sintaxe e geração de markup para as quatro abas passaram de forma isolada. Os testes E2E foram atualizados; ainda precisa validar o fluxo visual e real após Pull no Appsmith.
+- O aviso de alteração não salva impede trocar de aba até salvar os dados gerais, evitando descartar campos por acidente.
