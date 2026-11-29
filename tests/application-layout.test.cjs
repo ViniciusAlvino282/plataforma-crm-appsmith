@@ -5,9 +5,9 @@ const path=require('node:path');
 const root=path.join(__dirname,'..');
 const app=JSON.parse(fs.readFileSync(path.join(root,'application.json'),'utf8'));
 const widget=JSON.parse(fs.readFileSync(path.join(root,'pages/Dashboard/widgets/Custom1.json'),'utf8'));
-test('Appsmith usa canvas desktop, não restringe aplicativo à largura mobile',()=>{
-  assert.equal(app.appLayout?.type,'DESKTOP');
-  assert.equal(app.unpublishedAppLayout?.type,'DESKTOP');
+test('Appsmith usa canvas FLUID validado em desktop e mobile',()=>{
+  assert.equal(app.appLayout?.type,'FLUID');
+  assert.equal(app.unpublishedAppLayout?.type,'FLUID');
   assert.equal(app.applicationDetail?.themeSetting?.appMaxWidth,'LARGE');
   assert.equal(app.unpublishedApplicationDetail?.themeSetting?.appMaxWidth,'LARGE');
 });
