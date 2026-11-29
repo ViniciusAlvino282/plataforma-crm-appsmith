@@ -99,7 +99,10 @@ export default {
     if (typeof resposta.refresh_token === "string" && limite > Date.now()) {
       await this.guardarRenovacao(resposta.refresh_token, limite);
     }
-    if (this.geracao !== geracao) return null;
+    if (this.geracao !== geracao) {
+      await this.descartarPersistencia();
+      return null;
+    }
     this.programarRenovacao(geracao);
     this.mensagem = "Dashboard autenticado: " + dados.perfil + ".";
     return {perfil: dados.perfil};
