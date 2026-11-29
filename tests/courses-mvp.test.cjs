@@ -164,3 +164,48 @@ test('Controlador não chama mais a consulta REST com corpo corrompido',()=>{
  assert.match(jsObject,/fetch\(/);
  assert.match(jsObject,/JSON\.stringify\(\{p_dados:payload\}\)/);
 });
+
+
+test('Módulos: fetch autenticado envia payload e lista módulos após salvar',async()=>{
+ const curso='11111111-1111-4111-8111-111111111111';
+ const modulo='22222222-2222-4222-8222-222222222222';
+ const calls=[];
+ const fakeFetch=async(url,config)=>{
+   assert.equal(config.method,'POST');
+   assert.equal(config.headers.Authorization,'Bearer mock-token');
+   const body=JSON.parse(config.body);
+   calls.push({url,body});
+   if(url.endsWith('crm_curso_item_salvar_mvp')){
+     assert.equal(body.p_tipo,'modulo');
+     assert.deepEqual(body.p_dados,{curso_id:curso,titulo:'Introdução'});
+     return {ok:true,status:200,text:async()=>JSON.stringify(modulo)};
+   }
+   if(url.endsWith('crm_curso_conteudo_mvp')){
+     assert.deepEqual(body,{p_curso_id:curso});
+     return {ok:true,status:200,text:async()=>JSON.stringify({
+       curso_id:curso,modulos:[{id:modulo,titulo:'Introdução',aulas:[]}],materiais:[]
+     })};
+   }
+   throw new Error('RPC inesperada');
+ };
+ const controller=new Function('PainelSeguro','fetch',
+   jsObject.replace(/^export\s+default\s*/,'return '))(
+   {accessToken:'mock-token',perfil:'operador',autenticado:()=>true},fakeFetch
+ );
+ assert.equal(await controller.salvarItemCurso('modulo',{curso_id:curso,titulo:'Introdução'}),true);
+ assert.equal(calls.length,2);
+ assert.equal(controller.cursoConteudo.modulos[0].id,modulo);
+ assert.equal(controller.cursoConteudoMensagem,'Item cadastrado com sucesso.');
+ assert.doesNotMatch(jsObject,/Q_Curso_Item_Salvar\.run\(/);
+ assert.doesNotMatch(jsObject,/Q_Curso_Conteudo\.run\(/);
+});
+test('Módulos: falha HTTP não declara sucesso',async()=>{
+ const curso='11111111-1111-4111-8111-111111111111';
+ const controller=new Function('PainelSeguro','fetch',
+   jsObject.replace(/^export\s+default\s*/,'return '))(
+   {accessToken:'mock-token',perfil:'operador',autenticado:()=>true},
+   async()=>({ok:false,status:400,text:async()=>JSON.stringify({code:'23514',message:'Curso inválido'})})
+ );
+ assert.equal(await controller.salvarItemCurso('modulo',{curso_id:curso,titulo:'Introdução'}),false);
+ assert.match(controller.cursoConteudoMensagem,/23514/);
+});
