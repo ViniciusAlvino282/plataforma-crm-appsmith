@@ -49,6 +49,8 @@ export default {
     this.cursosGerenciaveis=[];
     this.cursoMensagem='';
     this.cursoCarregando=false;
+    this.cursoConteudo={curso_id:null,modulos:[],materiais:[]};
+    this.cursoConteudoMensagem='';
     this.minhasSessoes = [];
   },
 
@@ -527,11 +529,14 @@ export default {
   cursosGerenciaveis: [],
   cursoMensagem: "",
   cursoCarregando: false,
+  cursoConteudo: {curso_id:null,modulos:[],materiais:[]},
+  cursoConteudoMensagem: '',
 
   cursosDados() {
     if (!this.autorizado()) return {lista:[],status:"Sessão necessária.",carregando:false,perfil:""};
     return {lista:this.cursosGerenciaveis,status:this.cursoMensagem,
-      carregando:this.cursoCarregando,perfil:PainelSeguro.perfil};
+      carregando:this.cursoCarregando,perfil:PainelSeguro.perfil,
+      conteudo:this.cursoConteudo,conteudoMensagem:this.cursoConteudoMensagem};
   },
 
   async carregarCursos() {
@@ -615,6 +620,42 @@ export default {
       return false;
     }finally{
       if(this.geracao===geracao)this.cursoCarregando=false;
+    }
+  },
+async carregarConteudoCurso(cursoId) {
+    if (!this.autorizado()||!cursoId) return false;
+    const token=PainelSeguro.accessToken,geracao=this.geracao;
+    this.cursoConteudoMensagem="Carregando programa do curso...";
+    try {
+      const result=await Q_Curso_Conteudo.run({accessToken:token,cursoId});
+      if(this.geracao!==geracao||token!==PainelSeguro.accessToken||!this.autorizado())return false;
+      if(!result||typeof result!=="object"||!Array.isArray(result.modulos)||!Array.isArray(result.materiais))
+        throw new Error("Formato inválido");
+      this.cursoConteudo=result;
+      this.cursoConteudoMensagem="Programa carregado.";
+      return true;
+    } catch(_) {
+      if(this.geracao===geracao)this.cursoConteudoMensagem="Não foi possível carregar módulos e materiais.";
+      return false;
+    }
+  },
+
+  async salvarItemCurso(tipo,dados) {
+    if(!this.autorizado()||!["modulo","aula","material"].includes(tipo)||!dados)return false;
+    const token=PainelSeguro.accessToken,geracao=this.geracao;
+    const cursoId=String(dados.curso_id||"");
+    if(!cursoId)return false;
+    this.cursoConteudoMensagem="Salvando...";
+    try {
+      const id=await Q_Curso_Item_Salvar.run({accessToken:token,tipo,dados});
+      if(!this.autorizado()||this.geracao!==geracao||token!==PainelSeguro.accessToken)return false;
+      if(typeof id!=="string"||!/^[a-f0-9-]{36}$/i.test(id))throw new Error("Retorno inválido");
+      await this.carregarConteudoCurso(cursoId);
+      this.cursoConteudoMensagem="Item cadastrado com sucesso.";
+      return true;
+    }catch(_){
+      if(this.geracao===geracao)this.cursoConteudoMensagem="Falha ao salvar. Verifique os campos, vínculos e permissões.";
+      return false;
     }
   }
 };
