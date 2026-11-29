@@ -172,3 +172,52 @@ test('layout interno se adapta à largura do widget em desktop e celular', async
   expect(mobile.sidebarPosition).toBe('fixed');
   expect(mobile.menu).not.toBe('none');
 });
+
+test('tabela de alunos permite redimensionar coluna sem afetar pesquisa e ordenação',async({page})=>{
+  await abrirListaDeTeste(page);
+  const table=page.locator('#content .table-wrap table');
+  const header=table.locator('thead th').first();
+  const handle=header.locator('.magika-column-resizer');
+  await expect(handle).toHaveAttribute('role','separator');
+  const before=await header.boundingBox();
+  const origin=await handle.boundingBox();
+  await page.mouse.move(origin.x+origin.width/2,origin.y+origin.height/2);
+  await page.mouse.down();
+  await page.mouse.move(origin.x+origin.width/2+110,origin.y+origin.height/2,{steps:5});
+  await page.mouse.up();
+  const after=await header.boundingBox();
+  expect(after.width).toBeGreaterThan(before.width+65);
+  await page.getByRole('button',{name:'Ordenar por Aluno / E-mail'}).click();
+  await expect(page.locator('#tableBody tr:visible')).toHaveCount(25);
+  const orderedWidth=(await table.locator('thead th').first().boundingBox()).width;
+  expect(orderedWidth).toBeGreaterThan(before.width+65);
+  await page.getByRole('searchbox',{name:'Pesquisar registros'}).fill('Aluno Teste 053');
+  await expect(page.locator('#tableBody tr:visible')).toHaveCount(1);
+  await expect(page.locator('thead th').first()).toHaveAttribute('class',/magika-resizable-heading/);
+  await page.locator('#tableBody tr:visible .student-name-button').click();
+  await expect(page.locator('#drawerBody h2')).toHaveText('Aluno Teste 053');
+});
+test('largura de coluna pode ser ajustada por teclado e mantida entre módulos',async({page})=>{
+  await abrirListaDeTeste(page);
+  const header=page.locator('#content .table-wrap table thead th').nth(1);
+  const handle=header.locator('.magika-column-resizer');
+  const before=(await header.boundingBox()).width;
+  await handle.focus();
+  await page.keyboard.press('Shift+ArrowRight');
+  const resized=(await header.boundingBox()).width;
+  expect(resized).toBeGreaterThan(before+15);
+  await page.evaluate(()=>go('courses'));
+  await expect(page.locator('#content .table-wrap table .magika-column-resizer')).toHaveCount(4);
+  await page.evaluate(()=>go('students'));
+  const restored=(await page.locator('#content .table-wrap table thead th').nth(1).boundingBox()).width;
+  expect(Math.abs(restored-resized)).toBeLessThan(3);
+});
+test('prévia do Dashboard também permite ajustar a largura das colunas',async({page})=>{
+  await abrirListaDeTeste(page);
+  await page.evaluate(()=>go('overview'));
+  const table=page.locator('#content .grid-main .table-wrap table');
+  await expect(table.locator('.magika-column-resizer')).toHaveCount(5);
+  await table.locator('.magika-column-resizer').first().focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(table.locator('colgroup col')).toHaveCount(5);
+});
