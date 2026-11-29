@@ -27,7 +27,7 @@ test('Curso MVP: eventos e consultas autenticadas',()=>{
  }
  const queries={
  Q_Cursos_Lista:'crm_cursos_listar_mvp',
- Q_Cursos_Salvar:'crm_curso_salvar_mvp',
+ Q_Cursos_Salvar:'crm_curso_salvar_form_mvp',
  Q_Cursos_Publicacao:'crm_curso_publicacao_mvp',
  Q_Curso_Conteudo:'crm_curso_conteudo_mvp',
  Q_Curso_Item_Salvar:'crm_curso_item_salvar_mvp'
@@ -124,4 +124,15 @@ test('Editor reage apenas ao resultado de sua própria tentativa',()=>{
  assert.match(js,/requestId:id/);
  assert.match(js,/Não recebemos confirmação do salvamento/);
  assert.match(widget.onCursoSalvar,/ConfigPainel\.salvarCurso/);
+});
+
+test('Consulta Appsmith envia JSON de curso como texto para adaptador REST',()=>{
+ const q=JSON.parse(read('pages/Dashboard/queries/Q_Cursos_Salvar/metadata.json'));
+ const body=q.unpublishedAction.actionConfiguration.body;
+ assert.match(body,/p_payload/);
+ assert.match(body,/JSON\.stringify\(this\.params\.dados\)/);
+ const migration=read('database/migrations/20261129210000_curso_save_rest_adapter.sql');
+ assert.match(migration,/security invoker/i);
+ assert.match(migration,/public\.crm_curso_salvar_mvp\(v_dados\)/);
+ assert.match(migration,/notify pgrst, 'reload schema'/);
 });
