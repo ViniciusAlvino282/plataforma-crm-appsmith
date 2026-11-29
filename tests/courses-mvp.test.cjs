@@ -229,3 +229,25 @@ test('UX: criar conteudo por ações visíveis agrupadas, sem dropdown misto',()
   assert.match(widget[doc].css,/max-width:640px/);
  }
 });
+
+
+test('UX: ações abrem formulário em diálogo sem empurrá-lo para o fim da página',()=>{
+ for(const doc of ['srcDoc','uncompiledSrcDoc']){
+  const source=widget[doc].js;
+  const css=widget[doc].css;
+  assert.match(source,/courseItemModalOpen=false/);
+  assert.match(source,/function openCourseItemModal\(type\)/);
+  assert.match(source,/role="dialog"/);
+  assert.match(source,/aria-modal="true"/);
+  assert.match(source,/id="courseItemForm"/);
+  assert.match(source,/id="courseModalCancel"/);
+  assert.match(source,/id="courseModalClose"/);
+  assert.match(source,/if\(e\.key==='Escape'\)/);
+  assert.match(source,/if\(e\.key!=='Tab'\)return/);
+  assert.match(source,/button\.onclick=\(\)=>openCourseItemModal/);
+  assert.match(css,/course-modal-backdrop/);
+  assert.match(css,/position:fixed/);
+  assert.match(css,/course-modal-fields\{[^}]*overflow-y:auto/);
+  assert.match(css,/@media\(max-width:640px\)/);
+ }
+});
