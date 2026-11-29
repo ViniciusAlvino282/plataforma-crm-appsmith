@@ -51,6 +51,7 @@ export default {
     this.cursoCarregando=false;
     this.cursoConteudo={curso_id:null,modulos:[],materiais:[]};
     this.cursoConteudoMensagem='';
+    this.ultimoCursoId=null;
     this.minhasSessoes = [];
   },
 
@@ -531,12 +532,14 @@ export default {
   cursoCarregando: false,
   cursoConteudo: {curso_id:null,modulos:[],materiais:[]},
   cursoConteudoMensagem: '',
+  ultimoCursoId: null,
 
   cursosDados() {
     if (!this.autorizado()) return {lista:[],status:"Sessão necessária.",carregando:false,perfil:""};
     return {lista:this.cursosGerenciaveis,status:this.cursoMensagem,
       carregando:this.cursoCarregando,perfil:PainelSeguro.perfil,
-      conteudo:this.cursoConteudo,conteudoMensagem:this.cursoConteudoMensagem};
+      conteudo:this.cursoConteudo,conteudoMensagem:this.cursoConteudoMensagem,
+      ultimoCursoId:this.ultimoCursoId};
   },
 
   async carregarCursos() {
@@ -587,6 +590,7 @@ export default {
       const novoId=await Q_Cursos_Salvar.run({accessToken:token,dados:payload});
       if(!this.autorizado()||PainelSeguro.accessToken!==token||this.geracao!==geracao)return false;
       if(typeof novoId!=="string"||!/^[a-f0-9-]{36}$/i.test(novoId))throw new Error("Retorno inválido");
+      this.ultimoCursoId=novoId;
       this.cursoMensagem="Curso salvo como rascunho ou atualizado com sucesso.";
       await this.carregarCursos();
       this.cursoMensagem="Curso salvo com sucesso.";
