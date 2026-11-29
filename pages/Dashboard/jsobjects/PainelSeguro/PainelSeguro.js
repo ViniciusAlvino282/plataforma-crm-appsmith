@@ -63,19 +63,58 @@ export default {
       clearTimeout(this.timerExpiracao);
     this.timerExpiracao = null;
     if (typeof setTimeout !== "function") return;
-    const restante = Math.max(0, this.expiresAt - Date.now() - 60000);
-    this.timerExpiracao = setTimeout(async () => {
+
+    // Não chamar outra ação do JSObject que volte a este agendador.
+    // Isso evita o ciclo de dependências que impede o Appsmith de avaliar PainelSeguro.
+    const agendar = () => {
       if (this.geracao !== geracao) return;
-      const item = this.persistida();
-      if (item && typeof Q_Painel_Refresh !== "undefined") {
-        await this.renovar(item.refreshToken, item.limite, geracao);
-      } else {
-        this.limpar();
-        await this.descartarPersistencia();
-        this.mensagem = "Sessão expirada. Entre novamente.";
-      }
-    }, restante);
-    this.timerExpiracao?.unref?.();
+      const espera = Math.max(1000, this.expiresAt - Date.now() - 90000);
+      this.timerExpiracao = setTimeout(async () => {
+        if (this.geracao !== geracao) return;
+        const item = this.persistida();
+        if (!item || typeof Q_Painel_Refresh === "undefined") {
+          this.limpar();
+          await this.descartarPersistencia();
+          this.mensagem = "Sessão expirada. Entre novamente.";
+          return;
+        }
+        try {
+          const resposta = await Q_Painel_Refresh.run({refreshToken: item.refreshToken});
+          if (this.geracao !== geracao) return;
+          if (!resposta?.access_token || !resposta?.refresh_token ||
+              !Number.isFinite(Number(resposta.expires_in)) ||
+              Number(resposta.expires_in) <= 0) throw new Error("Renovação inválida");
+          const token = resposta.access_token;
+          const expira = Date.now() + Number(resposta.expires_in) * 1000;
+          const dados = await Q_Painel_Snapshot.run({accessToken: token});
+          if (this.geracao !== geracao) return;
+          if (!dados || !["administrador", "operador"].includes(dados.perfil) ||
+              dados.perfil !== this.perfil || !Array.isArray(dados.dashboard) ||
+              !Array.isArray(dados.courses) || !Array.isArray(dados.students) ||
+              expira <= Date.now() + 30000) throw new Error("Autorização inválida");
+
+          const salvo = await this.guardarRenovacao(resposta.refresh_token, Number(item.limite));
+          if (this.geracao !== geracao) {
+            await this.descartarPersistencia();
+            return;
+          }
+          if (!salvo) throw new Error("Renovação não persistida");
+          this.accessToken = token;
+          this.expiresAt = expira;
+          this.perfil = dados.perfil;
+          this.snapshot = dados;
+          agendar();
+        } catch (_) {
+          if (this.geracao === geracao) {
+            this.limpar();
+            await this.descartarPersistencia();
+            this.mensagem = "Sessão não pôde ser renovada. Entre novamente.";
+          }
+        }
+      }, espera);
+      this.timerExpiracao?.unref?.();
+    };
+    agendar();
   },
 
   async aceitarSessao(resposta, geracao, limite) {
