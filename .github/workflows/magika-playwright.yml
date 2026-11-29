@@ -66,7 +66,7 @@ jobs:
       - name: Instalar Chromium para os testes
         run: npx playwright install --with-deps chromium
       - name: Testar 25+ registros sem login nem dados reais
-        run: npx playwright test -c playwright.config.cjs tests/e2e/pagination-local.spec.cjs tests/e2e/module-lists.spec.cjs tests/e2e/full-width-responsive.spec.cjs
+        run: npx playwright test -c playwright.config.cjs tests/e2e/pagination-local.spec.cjs tests/e2e/module-lists.spec.cjs tests/e2e/full-width-responsive.spec.cjs tests/e2e/dashboard-relatorios.spec.cjs
 
   navegador:
     name: Homologacao browser (somente manual)
