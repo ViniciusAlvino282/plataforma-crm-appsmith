@@ -115,3 +115,12 @@ O curso é cadastrado uma única vez no Magika CRM; o futuro site deve consumir 
 - Confirmar descarte de alterações não salvas ao voltar ou sair para outro módulo; não expor dados de outro curso após logout.
 - Manter acessibilidade do foco de retorno, responsividade e redimensionamento nas tabelas da listagem.
 - Escopo implementado na branch; exige Pull no Appsmith e homologação visual antes de considerar liberado ao cliente.
+
+## 12. Correção de cadastro — falha PGRST202 (29/11/2026)
+- Relatos de não criação confirmados por consulta ao Supabase: catálogo permaneceu com 3 cursos.
+- Logs da API confirmaram `POST /rest/v1/rpc/crm_curso_salvar_mvp` com **HTTP 404** e código `PGRST202`, enquanto listagem `crm_cursos_listar_mvp` retornou 200.
+- A função SQL original existe e foi validada sob perfis autenticados em transação com rollback; a causa estava na resolução da assinatura REST (cache/parâmetros), não numa restrição de cadastro.
+- Criado adaptador `crm_curso_salvar_form_mvp(p_payload text)`, `SECURITY INVOKER`, encaminhando validações à função SQL original; permissão concedida somente a `authenticated`. A query Appsmith `Q_Cursos_Salvar` envia JSON textual no parâmetro `p_payload`.
+- Migration aplicada ao Supabase atual e enviada notificação de reload do cache; log posterior mostrou **64 RPCs** carregadas em vez de 63.
+- JSObject registra por `requestId` o resultado, informa código do erro sem expor JWT e emite confirmação visual. O widget desbloqueia o botão e mantém o preenchimento em caso de falha.
+- Testes locais do controlador (sucesso/falha) e da RPC em transação com rollback passaram. Ainda é obrigatório validar a requisição HTTP real e o cadastro com a conta Administrador/Operador após Pull.
