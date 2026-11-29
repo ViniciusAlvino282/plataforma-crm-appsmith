@@ -706,20 +706,28 @@ async requisicaoConteudoCurso(rota, corpo, token) {
   },
 
   async carregarConteudoCurso(cursoId) {
-    if(!this.autorizado()||!cursoId)return false;
+    if(!this.autorizado()||!cursoId){
+      this.cursoConteudoSituacao="erro";
+      this.cursoConteudoMensagem="Sessão não autorizada ou curso não identificado.";
+      return false;
+    }
+    if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(String(cursoId))){
+      this.cursoConteudoSituacao="erro";
+      this.cursoConteudoMensagem="Identificador do curso inválido.";
+      return false;
+    }
     const token=PainelSeguro.accessToken,geracao=this.geracao;
     const requisicao=++this.cursoConteudoRequisicao;
     this.cursoConteudo={curso_id:null,modulos:[],materiais:[],midias:[],turmas:[]};
     this.cursoConteudoMensagem="Carregando programa do curso...";
     this.cursoConteudoSituacao="processando";
     try {
-      // Consultar pelo datasource REST do Appsmith, não por fetch no JSObject.
-      // O parâmetro é fornecido em this.params.cursoId na action Q_Curso_Conteudo.
-      let result=await Q_Curso_Conteudo.run({accessToken:token,cursoId:String(cursoId)});
-      if(typeof result==="string"){
-        try{result=JSON.parse(result);}catch(_){throw new Error("JSON_INVALIDO");}
-      }
-      if(Array.isArray(result)&&result.length===1&&result[0]?.curso_id)result=result[0];
+      // A action Q_Curso_Conteudo omitia p_curso_id e retornava PGRST202.
+      // Reutilizar a chamada REST explícita já usada nas gravações do curso.
+      // Nunca registrar JWT nem headers de autenticação no console.
+      const result=await this.requisicaoConteudoCurso(
+        "crm_curso_conteudo_mvp",{p_curso_id:String(cursoId)},token
+      );
       if(this.geracao!==geracao||this.cursoConteudoRequisicao!==requisicao||
          token!==PainelSeguro.accessToken||!this.autorizado())return false;
       if(!result||typeof result!=="object"||!Array.isArray(result.modulos)||!Array.isArray(result.materiais))
@@ -734,6 +742,7 @@ async requisicaoConteudoCurso(rota, corpo, token) {
         const code=String(e?.code||"ERRO").replace(/[^A-Za-z0-9_-]/g,"").slice(0,25);
         this.cursoConteudoMensagem="Não foi possível carregar o conteúdo ("+code+").";
         this.cursoConteudoSituacao="erro";
+        console.warn("[MAGIKA] Falha na leitura de conteúdo do curso; código:",code);
       }
       return false;
     }
