@@ -50,7 +50,7 @@ async function openScenario(page, scenario, count = 28) {
     window.appsmith = {
       model: { dashboard: [{ alunos: 0 }], students: [], courses: [], access: [],
         accessUpcoming: [], payments: [], groups: [], notifications: [], operations: [],
-        [key]: items },
+        [key]: items, ...(key==='courses'?{coursePanel:{lista:items,perfil:'administrador',status:'',conteudo:{curso_id:null,modulos:[],materiais:[]}}}:{}) },
       onReady(callback){callback();},
       onModelChange(){},
       updateModel: async () => {},
