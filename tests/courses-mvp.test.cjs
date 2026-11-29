@@ -129,8 +129,8 @@ test('Editor reage apenas ao resultado de sua própria tentativa',()=>{
 test('Consulta Appsmith envia JSON de curso como texto para adaptador REST',()=>{
  const q=JSON.parse(read('pages/Dashboard/queries/Q_Cursos_Salvar/metadata.json'));
  const body=q.unpublishedAction.actionConfiguration.body;
- assert.match(body,/p_payload/);
- assert.match(body,/JSON\.stringify\(this\.params\.dados\)/);
+ assert.match(body,/p_dados/);
+ assert.match(body,/Q_Cursos_Salvar\.params\.dados/);
  const migration=read('database/migrations/20261129210000_curso_save_rest_adapter.sql');
  assert.match(migration,/security invoker/i);
  assert.match(migration,/public\.crm_curso_salvar_mvp\(v_dados\)/);
