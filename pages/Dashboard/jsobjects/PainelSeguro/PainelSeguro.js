@@ -103,6 +103,16 @@ export default {
           this.accessToken = token;
           this.expiresAt = expira;
           this.perfil = dados.perfil;
+          // Falhas do módulo gerencial não invalidam os demais módulos do CRM.
+          dados.relatorios = null;
+          if (typeof Q_Painel_Relatorios !== "undefined") {
+            try {
+              const gerencial = await Q_Painel_Relatorios.run({accessToken: token});
+              if (this.geracao !== geracao) return;
+              if (gerencial && gerencial.perfil === dados.perfil &&
+                  Array.isArray(gerencial.matriculas_mensais)) dados.relatorios = gerencial;
+            } catch (_) { /* Relatórios indisponíveis sem comprometer a sessão. */ }
+          }
           this.snapshot = dados;
           agendar();
         } catch (_) {
@@ -134,6 +144,15 @@ export default {
         !Array.isArray(dados.students) || Date.now() >= this.expiresAt - 30000)
       throw new Error("Perfil, dados ou sessão inválidos");
     this.perfil = dados.perfil;
+    dados.relatorios = null;
+    if (typeof Q_Painel_Relatorios !== "undefined") {
+      try {
+        const gerencial = await Q_Painel_Relatorios.run({accessToken: token});
+        if (this.geracao !== geracao) return null;
+        if (gerencial && gerencial.perfil === dados.perfil &&
+            Array.isArray(gerencial.matriculas_mensais)) dados.relatorios = gerencial;
+      } catch (_) { /* Falha dos gráficos não deve negar acesso ao Dashboard. */ }
+    }
     this.snapshot = dados;
     // Apenas refresh token é persistido; access token fica em memória.
     if (typeof resposta.refresh_token === "string" && limite > Date.now()) {
@@ -233,6 +252,15 @@ export default {
       if (!this.autenticado() || !dados || typeof dados !== "object" ||
           dados.perfil !== this.perfil || !Array.isArray(dados.dashboard))
         throw new Error("Sessão ou payload inválido");
+      dados.relatorios = null;
+      if (typeof Q_Painel_Relatorios !== "undefined") {
+        try {
+          const gerencial = await Q_Painel_Relatorios.run({accessToken: token});
+          if (this.geracao !== geracao) return false;
+          if (gerencial && gerencial.perfil === dados.perfil &&
+              Array.isArray(gerencial.matriculas_mensais)) dados.relatorios = gerencial;
+        } catch (_) { /* Mostrar aviso de indisponibilidade de relatórios. */ }
+      }
       this.snapshot = dados;
       this.mensagem = "Dados atualizados.";
       return true;
