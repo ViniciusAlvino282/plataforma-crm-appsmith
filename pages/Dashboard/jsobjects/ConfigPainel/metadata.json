@@ -110,6 +110,10 @@
       {
         "name": "cursoConteudoMensagem",
         "value": "\"\""
+      },
+      {
+        "name": "ultimoCursoId",
+        "value": "null"
       }
     ]
   }
