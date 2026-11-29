@@ -1,7 +1,7 @@
 {
   "appIsExample": false,
   "appLayout": {
-    "type": "DESKTOP"
+    "type": "FLUID"
   },
   "applicationDetail": {
     "navigationSetting": {
@@ -18,8 +18,8 @@
     },
     "themeSetting": {
       "appMaxWidth": "LARGE",
-      "density": 1,
-      "sizing": 1
+      "density": 1.0,
+      "sizing": 1.0
     }
   },
   "applicationVersion": 2,
@@ -38,7 +38,7 @@
     }
   ],
   "unpublishedAppLayout": {
-    "type": "DESKTOP"
+    "type": "FLUID"
   },
   "unpublishedApplicationDetail": {
     "navigationSetting": {
@@ -55,8 +55,8 @@
     },
     "themeSetting": {
       "appMaxWidth": "LARGE",
-      "density": 1,
-      "sizing": 1
+      "density": 1.0,
+      "sizing": 1.0
     }
   }
 }

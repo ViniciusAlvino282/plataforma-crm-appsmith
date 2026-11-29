@@ -32,6 +32,14 @@
         "value": "false"
       },
       {
+        "name": "restaurando",
+        "value": "false"
+      },
+      {
+        "name": "inicializado",
+        "value": "false"
+      },
+      {
         "name": "geracao",
         "value": "0"
       },
@@ -40,20 +48,12 @@
         "value": "null"
       },
       {
-        "name": "restaurando",
-        "value": "false"
-      },
-      {
         "name": "chaveSessao",
         "value": "\"magika_dashboard_refresh_v1\""
       },
       {
         "name": "duracaoPersistidaMs",
-        "value": "28800000"
-      },
-      {
-        "name": "inicializado",
-        "value": "false"
+        "value": "8 * 60 * 60 * 1000"
       }
     ]
   }
