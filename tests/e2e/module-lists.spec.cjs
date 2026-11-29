@@ -139,21 +139,58 @@ test('Cursos: catálogo e edição em telas separadas com retorno e proteção d
  await expect(page.locator('#content h1')).toHaveText('Cursos e turmas');
  await expect(page.locator('#courseForm')).toHaveCount(0);
  await page.locator('[data-course-edit]').first().click();
- await expect(page.locator('#content h1')).toHaveText('Gerenciar curso');
- await expect(page.locator('#courseForm [name=nome]')).toHaveValue('Curso Teste 001');
- await expect(page.locator('#courseInlineEditor')).toHaveCount(0);
+ await expect(page.locator('#content h1')).toHaveText('Curso Teste 001');
+ await expect(page.locator('[data-course-tab=programa]')).toHaveAttribute('aria-current','page');
+ await expect(page.locator('#courseForm')).toHaveCount(0);
+ await expect(page.locator('.course-empty-state')).toBeVisible();
  await page.locator('[data-course-type=modulo]').click();
  await expect(page.locator('#courseInlineEditor')).toBeVisible();
  await expect(page.locator('#courseItemForm [name=titulo]')).toBeVisible();
- await expect(page.locator('[data-course-type=modulo]')).toHaveAttribute('aria-pressed','true');
  await expect(page.locator('#courseModalBackdrop')).toHaveCount(0);
  await page.locator('#courseInlineCancel').click();
  await expect(page.locator('#courseInlineEditor')).toHaveCount(0);
- await page.locator('[data-course-type=aula]').click();
- await expect(page.locator('#courseInlineEditor')).toBeVisible();
- await expect(page.locator('#courseInlineEditor')).toContainText('Crie um módulo antes de adicionar aulas.');
- await page.locator('#courseInlineClose').click();
- await expect(page.locator('#courseInlineEditor')).toHaveCount(0);
+ await page.locator('[data-course-tab=gerais]').click();
+ await expect(page.locator('#courseForm [name=nome]')).toHaveValue('Curso Teste 001');
+ await page.locator('[data-course-tab=materiais]').click();
+ await expect(page.locator('#course-manager-panel')).toContainText('Materiais e imagens');
+ await page.locator('[data-course-tab=cronograma]').click();
+ await expect(page.locator('#course-manager-panel')).toContainText('Cronograma de encontros');
  await page.locator('#courseBackBreadcrumb').click();
  await expect(page.locator('#content .table-wrap table')).toBeVisible();
+});
+
+test('Cursos: accordion expande módulo e permite adicionar e editar aula no contexto',async({page})=>{
+ const scenario={
+   page:'courses',dataset:'courses',title:'Cursos e turmas',
+   fixture:i=>({id:'curso-'+i,nome:'Curso Teste '+number(i),formato:'turma',ativo:true})
+ };
+ await openScenario(page,scenario,2);
+ await page.locator('[data-course-edit]').first().click();
+ await page.evaluate(()=>{
+   window.appsmith.model.coursePanel.conteudo={
+     curso_id:'curso-1',
+     modulos:[{id:'mod-1',titulo:'Módulo de exemplo',aulas:[
+       {id:'aula-1',titulo:'Primeira aula',duracao_estimada_minutos:35}
+     ]}],
+     materiais:[],midias:[],turmas:[]
+   };
+   applyModel(window.appsmith.model,true);
+   render();
+ });
+ const toggle=page.locator('[data-course-module="mod-1"]');
+ await expect(toggle).toHaveAttribute('aria-expanded','false');
+ await toggle.click();
+ await expect(toggle).toHaveAttribute('aria-expanded','true');
+ await expect(page.locator('.course-lesson-row')).toContainText('Primeira aula');
+ await page.locator('[data-course-add-lesson="mod-1"]').first().click();
+ await expect(page.locator('#courseInlineEditor')).toBeVisible();
+ await expect(page.locator('#courseItemForm [name=modulo_id]')).toHaveValue('mod-1');
+ await page.locator('#courseInlineCancel').click();
+ await page.locator('[data-course-edit-lesson="aula-1"]').click();
+ await expect(page.locator('#courseItemForm [name=titulo]')).toHaveValue('Primeira aula');
+ await expect(page.locator('#courseItemForm [name=duracao_estimada_minutos]')).toHaveValue('35');
+ await expect(page.locator('#courseItemSave')).toHaveText('Salvar alterações');
+ await page.locator('#courseInlineCancel').click();
+ await page.locator('[data-course-edit-module="mod-1"]').click();
+ await expect(page.locator('#courseItemForm [name=titulo]')).toHaveValue('Módulo de exemplo');
 });
