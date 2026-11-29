@@ -195,7 +195,7 @@ test('Módulos: fetch autenticado envia payload e lista módulos após salvar',a
  assert.equal(await controller.salvarItemCurso('modulo',{curso_id:curso,titulo:'Introdução'}),true);
  assert.equal(calls.length,2);
  assert.equal(controller.cursoConteudo.modulos[0].id,modulo);
- assert.equal(controller.cursoConteudoMensagem,'Item cadastrado com sucesso.');
+ assert.equal(controller.cursoConteudoMensagem,'Módulo salvo com sucesso.');
  assert.doesNotMatch(jsObject,/Q_Curso_Item_Salvar\.run\(/);
  assert.doesNotMatch(jsObject,/Q_Curso_Conteudo\.run\(/);
 });
