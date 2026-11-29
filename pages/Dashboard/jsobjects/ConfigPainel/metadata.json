@@ -114,6 +114,10 @@
       {
         "name": "ultimoCursoId",
         "value": "null"
+      },
+      {
+        "name": "cursoResultado",
+        "value": "null"
       }
     ]
   }

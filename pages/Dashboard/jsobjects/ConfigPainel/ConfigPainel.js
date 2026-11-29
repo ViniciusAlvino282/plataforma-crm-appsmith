@@ -52,6 +52,7 @@ export default {
     this.cursoConteudo={curso_id:null,modulos:[],materiais:[]};
     this.cursoConteudoMensagem='';
     this.ultimoCursoId=null;
+    this.cursoResultado=null;
     this.minhasSessoes = [];
   },
 
@@ -533,13 +534,14 @@ export default {
   cursoConteudo: {curso_id:null,modulos:[],materiais:[]},
   cursoConteudoMensagem: '',
   ultimoCursoId: null,
+  cursoResultado: null,
 
   cursosDados() {
     if (!this.autorizado()) return {lista:[],status:"Sessão necessária.",carregando:false,perfil:""};
     return {lista:this.cursosGerenciaveis,status:this.cursoMensagem,
       carregando:this.cursoCarregando,perfil:PainelSeguro.perfil,
       conteudo:this.cursoConteudo,conteudoMensagem:this.cursoConteudoMensagem,
-      ultimoCursoId:this.ultimoCursoId};
+      ultimoCursoId:this.ultimoCursoId,resultado:this.cursoResultado};
   },
 
   async carregarCursos() {
@@ -565,17 +567,25 @@ export default {
     }
   },
 
+
   async salvarCurso(dados) {
-    if(!this.autorizado())return false;
-    if(!dados||typeof dados!=="object"){
-      this.cursoMensagem="Formulário inválido.";return false;
-    }
+    const requestId=typeof dados?.requestId==="string" ? dados.requestId.slice(0,64) : "";
+    const publish=(ok,mensagem,id=null,codigo="")=>{
+      this.cursoResultado={requestId,ok,mensagem,id,codigo};
+      this.cursoMensagem=mensagem;
+      if(typeof showAlert==="function") {
+        try{showAlert(mensagem,ok?"success":"error")}catch(_){}
+      }
+      return ok?id:false;
+    };
+    if(!this.autorizado())return publish(false,"A sessão expirou. Entre novamente para salvar.","","SESSAO");
+    if(!dados||typeof dados!=="object")return publish(false,"Formulário não chegou ao Appsmith.","","FORMULARIO");
     const nome=String(dados.nome||"").trim();
-    if(!nome||nome.length>180){this.cursoMensagem="Informe um nome com até 180 caracteres.";return false;}
-    if(!["turma","gravado","hibrido"].includes(String(dados.formato||""))){
-      this.cursoMensagem="Selecione o formato do curso.";return false;
-    }
+    if(!nome||nome.length>180)return publish(false,"Informe o nome do curso (até 180 caracteres).","","NOME");
+    if(!["turma","gravado","hibrido"].includes(String(dados.formato||"")))
+      return publish(false,"Selecione um formato válido.","","FORMATO");
     const token=PainelSeguro.accessToken,geracao=this.geracao;
+    this.cursoResultado={requestId,ok:null,mensagem:"Salvando curso...",id:null,codigo:"PROCESSANDO"};
     this.cursoCarregando=true;
     try{
       const payload={
@@ -587,18 +597,37 @@ export default {
         carga_horaria_minutos: dados.carga_horaria_minutos ? Number(dados.carga_horaria_minutos) : null,
         categoria_id:null
       };
-      const novoId=await Q_Cursos_Salvar.run({accessToken:token,dados:payload});
-      if(!this.autorizado()||PainelSeguro.accessToken!==token||this.geracao!==geracao)return false;
-      if(typeof novoId!=="string"||!/^[a-f0-9-]{36}$/i.test(novoId))throw new Error("Retorno inválido");
-      this.ultimoCursoId=novoId;
-      this.cursoMensagem="Curso salvo como rascunho ou atualizado com sucesso.";
-      await this.carregarCursos();
-      this.cursoMensagem="Curso salvo com sucesso.";
-      return novoId;
-    } catch(e){
-      if(this.geracao===geracao)this.cursoMensagem="Falha ao salvar curso. Confira nome, identificador e permissões.";
-      return false;
-    } finally{
+      const resposta=await Q_Cursos_Salvar.run({accessToken:token,dados:payload});
+      if(this.geracao!==geracao) return false;
+      if(!this.autorizado()||PainelSeguro.accessToken!==token)return false;
+      // O plugin REST pode devolver UUID como texto JSON ou como objeto.
+      const candidato=typeof resposta==="string" ?
+        resposta.replace(/^"|"$/g,"") :
+        (resposta?.id||resposta?.data?.id||resposta);
+      if(typeof candidato!=="string"||!/^[a-f0-9-]{36}$/i.test(candidato)){
+        if(resposta?.code||resposta?.error)throw new Error(String(resposta.code||resposta.error));
+        throw new Error("RESPOSTA_INESPERADA");
+      }
+      this.ultimoCursoId=candidato;
+      publish(true,"Curso salvo! Agora você pode cadastrar módulos, aulas e materiais.",candidato,"OK");
+      try {
+        const lista=await Q_Cursos_Lista.run({accessToken:token});
+        if(this.geracao===geracao && this.autorizado() && PainelSeguro.accessToken===token &&
+           Array.isArray(lista))this.cursosGerenciaveis=lista;
+      }catch(_){ /* salvar e listar são operações independentes */ }
+      return candidato;
+    } catch(e) {
+      if(this.geracao!==geracao)return false;
+      const code=String(e?.response?.data?.code||e?.responseMeta?.statusCode||e?.status||
+        e?.code||e?.message||"ERRO").replace(/[^A-Za-z0-9_-]/g,"").slice(0,32);
+      const msg=code==="23505"?"Já existe um curso com esse endereço amigável. Escolha outro.":
+        code==="42501"||code==="401"||code==="403"?
+        "Acesso negado ao salvar curso. Verifique sua sessão e permissões.":
+        code==="RESPOSTA_INESPERADA"?
+        "O servidor respondeu em formato inesperado. Verifique a consulta Q_Cursos_Salvar.":
+        "Não foi possível salvar o curso (código "+(code||"ERRO")+"). Confira a consulta Q_Cursos_Salvar.";
+      return publish(false,msg,null,code);
+    } finally {
       if(this.geracao===geracao)this.cursoCarregando=false;
     }
   },
