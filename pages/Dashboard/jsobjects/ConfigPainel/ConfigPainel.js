@@ -676,20 +676,47 @@ export default {
       if(this.geracao===geracao)this.cursoCarregando=false;
     }
   },
-async carregarConteudoCurso(cursoId) {
-    if (!this.autorizado()||!cursoId) return false;
+async requisicaoConteudoCurso(rota, corpo, token) {
+    // O plugin REST enviava um corpo incompatível, causando PGRST202.
+    // JSON explícito; auth e autorização continuam no Supabase.
+    const response=await fetch(
+      "https://zdxrznerbxxdxdhlhmle.supabase.co/rest/v1/rpc/"+rota,{
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json",
+        "apikey":"sb_publishable_QFVhqo9WeawfIL7bHBGW4Q_W8CUM-c1",
+        "Authorization":"Bearer "+token
+      },
+      body:JSON.stringify(corpo)
+    });
+    const raw=await response.text();
+    let result;
+    try{result=raw?JSON.parse(raw):null}catch(_){result=raw}
+    if(!response.ok){
+      const error=new Error(String(result?.message||"Falha na API"));
+      error.code=String(result?.code||response.status);
+      throw error;
+    }
+    return result;
+  },
+
+  async carregarConteudoCurso(cursoId) {
+    if(!this.autorizado()||!cursoId)return false;
     const token=PainelSeguro.accessToken,geracao=this.geracao;
     this.cursoConteudoMensagem="Carregando programa do curso...";
     try {
-      const result=await Q_Curso_Conteudo.run({accessToken:token,cursoId});
+      const result=await this.requisicaoConteudoCurso("crm_curso_conteudo_mvp",{p_curso_id:cursoId},token);
       if(this.geracao!==geracao||token!==PainelSeguro.accessToken||!this.autorizado())return false;
       if(!result||typeof result!=="object"||!Array.isArray(result.modulos)||!Array.isArray(result.materiais))
         throw new Error("Formato inválido");
       this.cursoConteudo=result;
       this.cursoConteudoMensagem="Programa carregado.";
       return true;
-    } catch(_) {
-      if(this.geracao===geracao)this.cursoConteudoMensagem="Não foi possível carregar módulos e materiais.";
+    }catch(e){
+      if(this.geracao===geracao){
+        const code=String(e?.code||"ERRO").replace(/[^A-Za-z0-9_-]/g,"").slice(0,25);
+        this.cursoConteudoMensagem="Não foi possível carregar o conteúdo ("+code+").";
+      }
       return false;
     }
   },
@@ -698,18 +725,29 @@ async carregarConteudoCurso(cursoId) {
     if(!this.autorizado()||!["modulo","aula","material","midia","encontro"].includes(tipo)||!dados)return false;
     const token=PainelSeguro.accessToken,geracao=this.geracao;
     const cursoId=String(dados.curso_id||"");
-    if(!cursoId)return false;
+    if(!/^[a-f0-9-]{36}$/i.test(cursoId)){
+      this.cursoConteudoMensagem="Salve o curso antes de adicionar conteúdo.";
+      return false;
+    }
     this.cursoConteudoMensagem="Salvando...";
     try {
-      const id=await Q_Curso_Item_Salvar.run({accessToken:token,tipo,dados});
+      const resposta=await this.requisicaoConteudoCurso("crm_curso_item_salvar_mvp",
+        {p_tipo:tipo,p_dados:dados},token);
       if(!this.autorizado()||this.geracao!==geracao||token!==PainelSeguro.accessToken)return false;
+      const id=typeof resposta==="string"?resposta.replace(/^"|"$/g,""):resposta;
       if(typeof id!=="string"||!/^[a-f0-9-]{36}$/i.test(id))throw new Error("Retorno inválido");
-      await this.carregarConteudoCurso(cursoId);
-      this.cursoConteudoMensagem="Item cadastrado com sucesso.";
+      const atualizado=await this.carregarConteudoCurso(cursoId);
+      if(this.geracao===geracao)this.cursoConteudoMensagem=atualizado?
+        "Item cadastrado com sucesso.":
+        "Item salvo. Não foi possível atualizar a lista; clique em Atualizar conteúdo.";
       return true;
-    }catch(_){
-      if(this.geracao===geracao)this.cursoConteudoMensagem="Falha ao salvar. Verifique os campos, vínculos e permissões.";
+    }catch(e){
+      if(this.geracao===geracao){
+        const code=String(e?.code||"ERRO").replace(/[^A-Za-z0-9_-]/g,"").slice(0,25);
+        this.cursoConteudoMensagem="Não foi possível salvar o item ("+code+"). Verifique os dados.";
+      }
       return false;
     }
   }
+
 };
