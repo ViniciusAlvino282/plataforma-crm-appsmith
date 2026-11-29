@@ -11,7 +11,7 @@
           "value": "application/json"
         }
       ],
-      "body": "{{JSON.stringify({p_curso_id:this.params.cursoId})}}\n",
+      "body": "{\"p_curso_id\": \"{{Q_Curso_Conteudo.params.cursoId}}\"}\n",
       "bodyFormData": [],
       "encodeParamsToggle": true,
       "formData": {
