@@ -105,11 +105,11 @@
       },
       {
         "name": "cursoConteudo",
-        "value": "{\"curso_id\":null,\"modulos\":[],\"materiais\":[]}"
+        "value": "{\n  curso_id: null,\n  modulos: [],\n  materiais: []\n}"
       },
       {
         "name": "cursoConteudoMensagem",
-        "value": "\"\""
+        "value": "''"
       },
       {
         "name": "ultimoCursoId",
