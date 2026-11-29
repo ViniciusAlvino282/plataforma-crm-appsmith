@@ -209,3 +209,23 @@ test('Módulos: falha HTTP não declara sucesso',async()=>{
  assert.equal(await controller.salvarItemCurso('modulo',{curso_id:curso,titulo:'Introdução'}),false);
  assert.match(controller.cursoConteudoMensagem,/23514/);
 });
+
+
+test('UX: criar conteudo por ações visíveis agrupadas, sem dropdown misto',()=>{
+ for(const doc of ['srcDoc','uncompiledSrcDoc']){
+  const source=widget[doc].js;
+  assert.match(source,/O que você deseja adicionar\?/);
+  assert.match(source,/Conteúdo do curso/);
+  assert.match(source,/Materiais e divulgação/);
+  assert.match(source,/Aulas ao vivo/);
+  for(const type of ['modulo','aula','material','midia','encontro']){
+   assert.ok(source.includes('data-course-type="'+type+'"'),'Ação ausente: '+type);
+  }
+  assert.doesNotMatch(source,/id="courseContentType"/);
+  assert.match(source,/aria-pressed/);
+  assert.match(source,/courseContentType=next/);
+  assert.match(source,/course-action-choice/);
+  assert.match(widget[doc].css,/course-action-options/);
+  assert.match(widget[doc].css,/max-width:640px/);
+ }
+});
