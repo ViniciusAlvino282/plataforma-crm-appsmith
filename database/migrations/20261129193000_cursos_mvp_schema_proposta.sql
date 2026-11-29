@@ -1,6 +1,6 @@
--- MAGIKA CRM | MVP Cursos e Turmas | PROPOSTA - nao aplicada
+-- MAGIKA CRM | MVP Cursos e Turmas | Aplicada no Supabase atual em 29/11/2026
 -- Migration aditiva. NAO modifica periodos_acesso, pagamentos, operacoes ou workers.
--- Revisar em PostgreSQL local antes de aplicar ao Supabase atual.
+-- Regressão local e homologação por perfil ainda exigidas antes da publicação do Appsmith.
 
 alter table public.cursos
   add column if not exists subtitulo text,
