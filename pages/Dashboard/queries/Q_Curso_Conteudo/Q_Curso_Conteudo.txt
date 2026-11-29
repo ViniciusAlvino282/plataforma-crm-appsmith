@@ -1,1 +1,1 @@
-{"p_curso_id": "{{Q_Curso_Conteudo.params.cursoId}}"}
+{{JSON.stringify({p_curso_id: this.params?.cursoId || Custom1.model.courseId || Custom1.model.magikaRoute?.courseId || appsmith.store?.magika_route_v1?.courseId || null})}}
