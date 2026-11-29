@@ -752,7 +752,9 @@ async requisicaoConteudoCurso(rota, corpo, token) {
     this.cursoConteudoMensagem="Salvando "+nomeTipo.toLowerCase()+"...";
     this.cursoConteudoSituacao="processando";
     try {
-      const resposta=await this.requisicaoConteudoCurso("crm_curso_item_salvar_mvp",
+      const editando=Boolean(dados.id);
+      const resposta=await this.requisicaoConteudoCurso(
+        editando?"crm_curso_item_atualizar_mvp":"crm_curso_item_salvar_mvp",
         {p_tipo:tipo,p_dados:dados},token);
       if(!this.autorizado()||this.geracao!==geracao||token!==PainelSeguro.accessToken)return false;
       const id=typeof resposta==="string"?resposta.replace(/^"|"$/g,""):resposta;
@@ -761,8 +763,8 @@ async requisicaoConteudoCurso(rota, corpo, token) {
       const atualizado=await this.carregarConteudoCurso(cursoId);
       if(this.geracao!==geracao||!this.autorizado()||token!==PainelSeguro.accessToken)return false;
       const mensagem=atualizado ?
-        nomeTipo+" salvo com sucesso." :
-        nomeTipo+" salvo com sucesso. A lista não foi atualizada; use Atualizar conteúdo.";
+        nomeTipo+(editando?" atualizado":" salvo")+" com sucesso." :
+        nomeTipo+(editando?" atualizado":" salvo")+" com sucesso. A lista não foi atualizada; use Atualizar conteúdo.";
       avisar(mensagem,"sucesso");
       return true;
     }catch(e){
