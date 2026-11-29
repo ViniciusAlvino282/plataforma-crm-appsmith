@@ -18,7 +18,7 @@
   ],
   "fontFamily": "{{appsmith.theme.fontFamily.appFont}}",
   "isLoading": false,
-  "isVisible": "{{!PainelSeguro.autenticado()}}",
+  "isVisible": "{{PainelSeguro.inicializado && !PainelSeguro.restaurando && !PainelSeguro.autenticado()}}",
   "key": "ms6login14",
   "leftColumn": 17,
   "maxDynamicHeight": 9000,
