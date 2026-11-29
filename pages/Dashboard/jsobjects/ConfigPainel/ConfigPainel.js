@@ -597,7 +597,28 @@ export default {
         carga_horaria_minutos: dados.carga_horaria_minutos ? Number(dados.carga_horaria_minutos) : null,
         categoria_id:null
       };
-      const resposta=await Q_Cursos_Salvar.run({accessToken:token,dados:payload});
+      // POST com JSON explícito: evita a serialização incorreta do REST plugin.
+      // O Supabase continua autenticando JWT e verificando perfil na RPC.
+      const http=await fetch("https://zdxrznerbxxdxdhlhmle.supabase.co/rest/v1/rpc/crm_curso_salvar_mvp",{
+        method:"POST",
+        headers:{
+          "Content-Type":"application/json",
+          "apikey":"sb_publishable_QFVhqo9WeawfIL7bHBGW4Q_W8CUM-c1",
+          "Authorization":"Bearer "+token
+        },
+        body:JSON.stringify({p_dados:payload})
+      });
+      const responseText=await http.text();
+      let resposta;
+      try {resposta=responseText ? JSON.parse(responseText) : null}
+      catch(_) {resposta=responseText}
+      if(!http.ok){
+        const remoteCode=String(resposta?.code||http.status);
+        const error=new Error(remoteCode);
+        error.code=remoteCode;
+        error.status=http.status;
+        throw error;
+      }
       if(this.geracao!==geracao) return false;
       if(!this.autorizado()||PainelSeguro.accessToken!==token)return false;
       // O plugin REST pode devolver UUID como texto JSON ou como objeto.
