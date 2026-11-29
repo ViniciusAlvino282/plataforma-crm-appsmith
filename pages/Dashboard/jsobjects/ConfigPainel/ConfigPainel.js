@@ -519,6 +519,99 @@ export default {
       this.statusSeguranca="Permissão alterada com auditoria. Alterações de acesso podem exigir nova autenticação.";
       return true;
     }catch(_){this.statusSeguranca="Permissão não alterada. Verifique a política de segurança.";return false;}
-  }
+  },
+  // Cursos: reutiliza a mesma sessão autenticada do Dashboard.
+  cursosGerenciaveis: [],
+  cursoMensagem: "",
+  cursoCarregando: false,
 
+  cursosDados() {
+    if (!this.autorizado()) return {lista:[],status:"Sessão necessária.",carregando:false,perfil:""};
+    return {lista:this.cursosGerenciaveis,status:this.cursoMensagem,
+      carregando:this.cursoCarregando,perfil:PainelSeguro.perfil};
+  },
+
+  async carregarCursos() {
+    if (!this.autorizado()) {
+      this.cursosGerenciaveis=[];
+      this.cursoMensagem="Entre com sua conta para gerenciar cursos.";
+      return false;
+    }
+    const token=PainelSeguro.accessToken,geracao=this.geracao;
+    this.cursoCarregando=true;
+    try {
+      const lista=await Q_Cursos_Lista.run({accessToken:token});
+      if(!this.autorizado()||PainelSeguro.accessToken!==token||this.geracao!==geracao)return false;
+      if(!Array.isArray(lista))throw new Error("Lista de cursos inválida");
+      this.cursosGerenciaveis=lista;
+      this.cursoMensagem=lista.length+" cursos carregados.";
+      return true;
+    } catch(e) {
+      if(this.geracao===geracao)this.cursoMensagem="Não foi possível consultar cursos. Verifique permissões e conexão.";
+      return false;
+    } finally {
+      if(this.geracao===geracao)this.cursoCarregando=false;
+    }
+  },
+
+  async salvarCurso(dados) {
+    if(!this.autorizado())return false;
+    if(!dados||typeof dados!=="object"){
+      this.cursoMensagem="Formulário inválido.";return false;
+    }
+    const nome=String(dados.nome||"").trim();
+    if(!nome||nome.length>180){this.cursoMensagem="Informe um nome com até 180 caracteres.";return false;}
+    if(!["turma","gravado","hibrido"].includes(String(dados.formato||""))){
+      this.cursoMensagem="Selecione o formato do curso.";return false;
+    }
+    const token=PainelSeguro.accessToken,geracao=this.geracao;
+    this.cursoCarregando=true;
+    try{
+      const payload={
+        id:dados.id||null,nome,formato:dados.formato,
+        descricao:String(dados.descricao||"").slice(0,10000),
+        descricao_curta:String(dados.descricao_curta||"").slice(0,1500),
+        subtitulo:String(dados.subtitulo||"").slice(0,250),
+        slug:String(dados.slug||"").trim().toLowerCase()||null,
+        carga_horaria_minutos: dados.carga_horaria_minutos ? Number(dados.carga_horaria_minutos) : null,
+        categoria_id:null
+      };
+      const novoId=await Q_Cursos_Salvar.run({accessToken:token,dados:payload});
+      if(!this.autorizado()||PainelSeguro.accessToken!==token||this.geracao!==geracao)return false;
+      if(typeof novoId!=="string"||!/^[a-f0-9-]{36}$/i.test(novoId))throw new Error("Retorno inválido");
+      this.cursoMensagem="Curso salvo como rascunho ou atualizado com sucesso.";
+      await this.carregarCursos();
+      this.cursoMensagem="Curso salvo com sucesso.";
+      return novoId;
+    } catch(e){
+      if(this.geracao===geracao)this.cursoMensagem="Falha ao salvar curso. Confira nome, identificador e permissões.";
+      return false;
+    } finally{
+      if(this.geracao===geracao)this.cursoCarregando=false;
+    }
+  },
+
+  async alterarPublicacaoCurso(dados) {
+    if(!this.autorizado()||PainelSeguro.perfil!=="administrador"){
+      this.cursoMensagem="Somente o administrador pode alterar a publicação.";
+      return false;
+    }
+    const acao=String(dados?.acao||""),id=String(dados?.id||"");
+    if(!["publicado","pausado","arquivado","rascunho"].includes(acao)||
+       !/^[a-f0-9-]{36}$/i.test(id))return false;
+    const token=PainelSeguro.accessToken,geracao=this.geracao;
+    this.cursoCarregando=true;
+    try {
+      await Q_Cursos_Publicacao.run({accessToken:token,id,acao});
+      if(!this.autorizado()||PainelSeguro.accessToken!==token||this.geracao!==geracao)return false;
+      await this.carregarCursos();
+      this.cursoMensagem="Situação do curso alterada.";
+      return true;
+    }catch(e){
+      if(this.geracao===geracao)this.cursoMensagem="Não foi possível alterar a publicação. Para publicar, cadastre pelo menos um módulo ativo.";
+      return false;
+    }finally{
+      if(this.geracao===geracao)this.cursoCarregando=false;
+    }
+  }
 };
