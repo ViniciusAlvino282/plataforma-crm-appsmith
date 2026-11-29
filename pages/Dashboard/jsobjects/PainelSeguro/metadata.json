@@ -50,6 +50,10 @@
       {
         "name": "duracaoPersistidaMs",
         "value": "28800000"
+      },
+      {
+        "name": "inicializado",
+        "value": "false"
       }
     ]
   }
