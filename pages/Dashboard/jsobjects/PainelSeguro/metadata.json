@@ -38,6 +38,18 @@
       {
         "name": "timerExpiracao",
         "value": "null"
+      },
+      {
+        "name": "restaurando",
+        "value": "false"
+      },
+      {
+        "name": "chaveSessao",
+        "value": "\"magika_dashboard_refresh_v1\""
+      },
+      {
+        "name": "duracaoPersistidaMs",
+        "value": "28800000"
       }
     ]
   }
