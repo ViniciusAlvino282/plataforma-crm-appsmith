@@ -120,7 +120,7 @@ test('Erro na RPC não afirma que curso foi criado e permite nova tentativa',asy
 test('Editor reage apenas ao resultado de sua própria tentativa',()=>{
  const js=widget.srcDoc.js;
  assert.match(js,/answer\.requestId===courseSaveRequestId/);
- assert.match(js,/cursoSaveFeedback/);
+ assert.match(js,/courseSaveFeedback/);
  assert.match(js,/requestId:id/);
  assert.match(js,/Não recebemos confirmação do salvamento/);
  assert.match(widget.onCursoSalvar,/ConfigPainel\.salvarCurso/);
