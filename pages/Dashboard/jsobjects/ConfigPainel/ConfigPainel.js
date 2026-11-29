@@ -762,9 +762,10 @@ async requisicaoConteudoCurso(rota, corpo, token) {
         throw new Error("Retorno inválido");
       const atualizado=await this.carregarConteudoCurso(cursoId);
       if(this.geracao!==geracao||!this.autorizado()||token!==PainelSeguro.accessToken)return false;
+      const acao=editando?({aula:" atualizada",midia:" atualizada"}[tipo]||" atualizado"):({aula:" salva",midia:" salva"}[tipo]||" salvo");
       const mensagem=atualizado ?
-        nomeTipo+(editando?" atualizado":" salvo")+" com sucesso." :
-        nomeTipo+(editando?" atualizado":" salvo")+" com sucesso. A lista não foi atualizada; use Atualizar conteúdo.";
+        nomeTipo+acao+" com sucesso." :
+        nomeTipo+acao+" com sucesso. A lista não foi atualizada; use Atualizar conteúdo.";
       avisar(mensagem,"sucesso");
       return true;
     }catch(e){
