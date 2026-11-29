@@ -17,7 +17,7 @@
       "showSignIn": true
     },
     "themeSetting": {
-      "appMaxWidth": "UNLIMITED",
+      "appMaxWidth": "LARGE",
       "density": 1,
       "sizing": 1
     }
@@ -54,7 +54,7 @@
       "showSignIn": true
     },
     "themeSetting": {
-      "appMaxWidth": "UNLIMITED",
+      "appMaxWidth": "LARGE",
       "density": 1,
       "sizing": 1
     }
