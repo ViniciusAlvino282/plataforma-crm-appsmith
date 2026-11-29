@@ -207,7 +207,7 @@ test('largura de coluna pode ser ajustada por teclado e mantida entre módulos',
   const resized=(await header.boundingBox()).width;
   expect(resized).toBeGreaterThan(before+15);
   await page.evaluate(()=>go('courses'));
-  await expect(page.locator('#content .table-wrap table .magika-column-resizer')).toHaveCount(4);
+  await expect(page.locator('#content .table-wrap table .magika-column-resizer')).toHaveCount(5);
   await page.evaluate(()=>go('students'));
   const restored=(await page.locator('#content .table-wrap table thead th').nth(1).boundingBox()).width;
   expect(Math.abs(restored-resized)).toBeLessThan(3);
