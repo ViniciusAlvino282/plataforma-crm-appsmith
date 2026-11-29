@@ -13,7 +13,7 @@
   "fontSize": "1rem",
   "fontStyle": "BOLD",
   "isLoading": false,
-  "isVisible": "{{!PainelSeguro.autenticado()}}",
+  "isVisible": "{{PainelSeguro.inicializado && !PainelSeguro.restaurando && !PainelSeguro.autenticado()}}",
   "key": "ms6title11",
   "leftColumn": 17,
   "maxDynamicHeight": 9000,
