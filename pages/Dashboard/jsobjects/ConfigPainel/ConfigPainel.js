@@ -46,6 +46,9 @@ export default {
     this.solicitacoesReinicio = [];
     this.statusSeguranca = "";
     this.statusReinicio = "";
+    this.cursosGerenciaveis=[];
+    this.cursoMensagem='';
+    this.cursoCarregando=false;
     this.minhasSessoes = [];
   },
 
