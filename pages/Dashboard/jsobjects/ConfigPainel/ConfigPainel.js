@@ -645,7 +645,7 @@ async carregarConteudoCurso(cursoId) {
   },
 
   async salvarItemCurso(tipo,dados) {
-    if(!this.autorizado()||!["modulo","aula","material"].includes(tipo)||!dados)return false;
+    if(!this.autorizado()||!["modulo","aula","material","midia","encontro"].includes(tipo)||!dados)return false;
     const token=PainelSeguro.accessToken,geracao=this.geracao;
     const cursoId=String(dados.curso_id||"");
     if(!cursoId)return false;
