@@ -111,3 +111,26 @@ test('menu mobile recolhe ao selecionar a página atual sem perder o conteúdo',
   await menu.locator('[data-page="overview"]').click();
   await expect(menu).not.toHaveClass(/open/);
 });
+
+test('layout interno se adapta à largura do widget em desktop e celular', async ({page})=>{
+  await abrirListaDeTeste(page);
+  await page.setViewportSize({width:1366,height:900});
+  await expect(page.locator('#sidebar')).toBeVisible();
+  const desktop=await page.evaluate(()=>{
+    const app=document.querySelector('.app'),sidebar=document.querySelector('#sidebar');
+    const cols=getComputedStyle(app).gridTemplateColumns.split(' ');
+    return {width:app.getBoundingClientRect().width,sidebar:sidebar.getBoundingClientRect().width,columns:cols.length,menu:getComputedStyle(document.querySelector('#mobileMenu')).display};
+  });
+  expect(desktop.width).toBeGreaterThan(1000);
+  expect(desktop.sidebar).toBeGreaterThan(200);
+  expect(desktop.columns).toBe(2);
+  expect(desktop.menu).toBe('none');
+  await page.setViewportSize({width:390,height:844});
+  const mobile=await page.evaluate(()=>{
+    const app=document.querySelector('.app'),sidebar=document.querySelector('#sidebar');
+    return {width:app.getBoundingClientRect().width,sidebarPosition:getComputedStyle(sidebar).position,menu:getComputedStyle(document.querySelector('#mobileMenu')).display};
+  });
+  expect(mobile.width).toBeLessThanOrEqual(390);
+  expect(mobile.sidebarPosition).toBe('fixed');
+  expect(mobile.menu).not.toBe('none');
+});
