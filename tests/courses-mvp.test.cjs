@@ -60,3 +60,23 @@ test('Curso MVP: schema preserva operações existentes',()=>{
    assert.doesNotMatch(sql,/drop table public\.(matriculas|pagamentos|periodos_acesso)/i);
  }
 });
+
+
+test('UX: catálogo e formulário são telas separadas',()=>{
+ const js=widget.srcDoc.js;
+ const page=js.slice(js.indexOf('function coursesPage(){'),js.indexOf('function bindCourses(){'));
+ assert.match(page,/if\(courseEditorOpen && courseDraft\)/);
+ assert.match(page,/courseEditorMarkup\(\)/);
+ assert.match(page,/id="courseBackBreadcrumb"/);
+ assert.match(page,/id="courseSearch"/);
+ const list=page.slice(page.indexOf('return notice()+'+"'<section"));
+ assert.doesNotMatch(list,/courseEditorMarkup\(\)/);
+ assert.match(js,/Existem alterações não salvas neste curso/);
+ assert.match(js,/courseDirty=true/);
+ assert.match(js,/if\(current==='courses'\)bindCourses\(\)/);
+ assert.match(js,/initPaginatedTables\(\);[\s\S]*initResizableTables\(\)/);
+ for(const doc of ['srcDoc','uncompiledSrcDoc']){
+   assert.match(widget[doc].css,/@media\(max-width:720px\)/);
+   assert.match(widget[doc].css,/course-page-workspace/);
+ }
+});
