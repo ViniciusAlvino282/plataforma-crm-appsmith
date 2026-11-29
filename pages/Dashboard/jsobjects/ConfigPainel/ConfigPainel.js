@@ -707,18 +707,22 @@ async requisicaoConteudoCurso(rota, corpo, token) {
     if(!this.autorizado()||!cursoId)return false;
     const token=PainelSeguro.accessToken,geracao=this.geracao;
     this.cursoConteudoMensagem="Carregando programa do curso...";
+    this.cursoConteudoSituacao="processando";
     try {
       const result=await this.requisicaoConteudoCurso("crm_curso_conteudo_mvp",{p_curso_id:cursoId},token);
       if(this.geracao!==geracao||token!==PainelSeguro.accessToken||!this.autorizado())return false;
       if(!result||typeof result!=="object"||!Array.isArray(result.modulos)||!Array.isArray(result.materiais))
         throw new Error("Formato inválido");
+      if(String(result.curso_id||"")!==String(cursoId))throw new Error("Conteúdo de outro curso");
       this.cursoConteudo=result;
       this.cursoConteudoMensagem="Programa carregado.";
+      this.cursoConteudoSituacao="sucesso";
       return true;
     }catch(e){
       if(this.geracao===geracao){
         const code=String(e?.code||"ERRO").replace(/[^A-Za-z0-9_-]/g,"").slice(0,25);
         this.cursoConteudoMensagem="Não foi possível carregar o conteúdo ("+code+").";
+        this.cursoConteudoSituacao="erro";
       }
       return false;
     }
