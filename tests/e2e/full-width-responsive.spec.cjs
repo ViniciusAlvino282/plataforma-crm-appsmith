@@ -56,3 +56,21 @@ test('Notebook simulado: 1366px preserva menu lateral e dashboard em duas áreas
  expect(result.mobileMenu).toBe('none');
  await context.close();
 });
+
+test('Tablet simulado: iframe largo se ajusta a 820px sem esconder o menu lateral',async({browser})=>{
+ const {context,frame}=await boot(browser,{deviceWidth:820,iframeWidth:1300});
+ const result=await frame.evaluate(()=>{
+   const app=document.querySelector('.app');
+   return {deviceWidth:screen.width,iframeWidth:innerWidth,width:app.getBoundingClientRect().width,
+     grid:getComputedStyle(app).gridTemplateColumns,
+     metricsColumns:getComputedStyle(document.querySelector('.metrics')).gridTemplateColumns,
+     sidebarPosition:getComputedStyle(document.getElementById('sidebar')).position};
+ });
+ expect(result.deviceWidth).toBe(820);
+ expect(result.iframeWidth).toBeGreaterThan(1100);
+ expect(result.width).toBeLessThanOrEqual(820);
+ expect(result.grid.trim().split(' ').filter(Boolean).length).toBe(2);
+ expect(result.metricsColumns.trim().split(' ').filter(Boolean).length).toBe(3);
+ expect(result.sidebarPosition).not.toBe('fixed');
+ await context.close();
+});
