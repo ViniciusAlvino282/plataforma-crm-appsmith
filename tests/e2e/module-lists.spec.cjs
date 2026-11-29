@@ -122,6 +122,10 @@ test('Cursos: catálogo e edição em telas separadas com retorno e proteção d
  await expect(page.locator('#content h1')).toHaveText('Cadastrar curso');
  await expect(page.locator('#courseForm')).toBeVisible();
  await expect(page.locator('#content .table-wrap table')).toHaveCount(0);
+ await expect(page.locator('.course-save-shortcut')).toBeVisible();
+ await expect(page.locator('.course-save-shortcut')).toHaveText('Salvar e continuar');
+ await expect(page.locator('#courseSave')).toHaveText('Salvar e continuar');
+ await expect(page.locator('#content')).not.toContainText('3 cursos carregados');
  await page.locator('#courseForm [name=nome]').fill('Curso de exemplo');
  page.once('dialog',dialog=>dialog.dismiss());
  await page.locator('#courseCancel').click();
