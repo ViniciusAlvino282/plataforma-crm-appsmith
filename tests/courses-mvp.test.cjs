@@ -334,3 +334,17 @@ test('Mensagens de conteúdo são acessíveis e aparecem junto às ações',()=>
   assert.match(widget[doc].css,/course-item-feedback\.is-error/);
  }
 });
+
+
+test('Conflito de slug mostra o código PostgreSQL 23505 em vez de HTTP 409',async()=>{
+ const events=[];
+ const controller=new Function('PainelSeguro','fetch','Q_Cursos_Lista','showAlert',
+  jsObject.replace(/^export\s+default\s*/,'return '))(
+  {accessToken:'mock',perfil:'operador',autenticado:()=>true},
+  async()=>({ok:false,status:409,text:async()=>JSON.stringify({code:'23505',message:'Unique violation'})}),
+  {run:async()=>[]},(...a)=>events.push(a));
+ assert.equal(await controller.salvarCurso({nome:'Curso',formato:'turma',requestId:'conflict'}),false);
+ assert.equal(controller.cursoResultado.codigo,'23505');
+ assert.match(controller.cursoResultado.mensagem,/Já existe um curso/);
+ assert.equal(events[0][1],'error');
+});
