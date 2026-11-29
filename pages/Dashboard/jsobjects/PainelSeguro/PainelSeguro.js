@@ -6,6 +6,7 @@ export default {
   mensagem: "Entre com sua conta Supabase para carregar os dados do Dashboard.",
   carregando: false,
   restaurando: false,
+  inicializado: false,
   geracao: 0,
   timerExpiracao: null,
   // Renovação persistida por até 8 horas após login explícito; não guardar senha.
@@ -167,7 +168,10 @@ export default {
   },
 
   async restaurar() {
-    if (this.autenticado()) return {perfil: this.perfil};
+    if (this.autenticado()) {
+      this.inicializado = true;
+      return {perfil: this.perfil};
+    }
     if (this.restaurando) return null;
     this.restaurando = true;
     this.mensagem = "Verificando sessão...";
@@ -182,10 +186,12 @@ export default {
       return await this.renovar(item.refreshToken, Number(item.limite), geracao);
     } finally {
       this.restaurando = false;
+      this.inicializado = true;
     }
   },
 
   async entrar(email, senha) {
+    this.inicializado = true;
     this.limpar();
     // Apaga qualquer sessão anterior antes de autenticar outra identidade.
     await this.descartarPersistencia();
