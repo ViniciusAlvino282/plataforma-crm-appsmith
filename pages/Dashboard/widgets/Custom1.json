@@ -201,8 +201,8 @@
   "onPainelAtualizar": "{{PainelSeguro.atualizar()}}",
   "onCursosCarregar": "{{ConfigPainel.carregarCursos().then(() => storeValue('magika_cursos_revisao_v1', Date.now(), false))}}",
   "onCursoSalvar": "{{ConfigPainel.salvarCurso(Custom1.model.courseDraft)}}",
-  "onCursoConteudo": "{{ConfigPainel.carregarConteudoCurso(Custom1.model.courseId).then(() => storeValue('magika_curso_snapshot_v1', {courseId:Custom1.model.courseId,conteudo:ConfigPainel.cursoConteudo,situacao:ConfigPainel.cursoConteudoSituacao,mensagem:ConfigPainel.cursoConteudoMensagem,revision:Date.now()}, false))}}",
-  "onCursoItemSalvar": "{{ConfigPainel.salvarItemCurso(Custom1.model.courseItem?.tipo,Custom1.model.courseItem?.dados)}}",
+  "onCursoConteudo": "{{storeValue('magika_curso_snapshot_v1', null, false).then(() => ConfigPainel.carregarConteudoCurso(Custom1.model.courseId)).then(() => storeValue('magika_curso_snapshot_v1', {courseId:Custom1.model.courseId,conteudo:ConfigPainel.cursoConteudo,situacao:ConfigPainel.cursoConteudoSituacao,mensagem:ConfigPainel.cursoConteudoMensagem,revision:Date.now()}, false)).catch(() => storeValue('magika_curso_snapshot_v1', {courseId:Custom1.model.courseId,situacao:'erro',mensagem:'Não foi possível consultar o programa do curso.',revision:Date.now()}, false))}}",
+  "onCursoItemSalvar": "{{ConfigPainel.salvarItemCurso(Custom1.model.courseItem?.tipo,Custom1.model.courseItem?.dados).then(() => storeValue('magika_curso_snapshot_v1', {courseId:Custom1.model.courseItem?.dados?.curso_id,conteudo:ConfigPainel.cursoConteudo,situacao:ConfigPainel.cursoConteudoSituacao,mensagem:ConfigPainel.cursoConteudoMensagem,revision:Date.now()}, false))}}",
   "onCursoPublicacao": "{{ConfigPainel.alterarPublicacaoCurso(Custom1.model.coursePublication)}}",
   "onMagikaRouteSave": "{{storeValue('magika_route_v1', Custom1.model.magikaRoute, true)}}",
   "onMagikaThemeSave": "{{storeValue('magika_tema_v1', Custom1.model.magikaTheme, true)}}"
