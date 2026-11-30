@@ -118,6 +118,21 @@ export default {
     }
   },
 
+  // Normaliza resultados de RPC entregues como JSON ou texto JSON pelo conector.
+  respostaRpc(valor) {
+    if (typeof valor!=="string") return valor;
+    try { return JSON.parse(valor); }
+    catch (_) { return valor; }
+  },
+
+  codigoErroRpc(erro) {
+    const codigo=String(
+      erro?.code || erro?.responseJSON?.code || erro?.response?.data?.code ||
+      erro?.responseMeta?.statusCode || erro?.response?.status || erro?.status || "DESCONHECIDO"
+    );
+    return codigo.replace(/[^A-Za-z0-9_-]/g,"").slice(0,25)||"DESCONHECIDO";
+  },
+
   validar(d) {
     if (!d || typeof d!=="object" || !this.bots.some(x=>x.id===d.botId)) throw new Error("Selecione um bot");
     if (!["acesso_proximo_vencimento","acesso_vencido","remocao_pendente"].includes(d.tipo)) throw new Error("Tipo inválido");
@@ -139,10 +154,15 @@ export default {
           nome_grupo:"Grupo de exemplo",nome_turma:"Turma de exemplo",data_vencimento:"30/11/2026"}
       });
       if (this.geracao!==geracao || !this.autorizado() || token!==PainelSeguro.accessToken) return false;
-      if (typeof retorno!=="string") throw new Error("Prévia inesperada");
-      this.previa=retorno;this.status="Prévia gerada. Nenhuma mensagem enviada.";
+      const previa=this.respostaRpc(retorno);
+      if (typeof previa!=="string") throw new Error("FORMATO_PREVIA");
+      this.previa=previa;this.status="Prévia gerada. Nenhuma mensagem enviada.";
       return true;
-    } catch (_) { this.status="Erro na prévia ou variável inválida.";return false; }
+    } catch (erro) {
+      this.previa="";
+      this.status="Não foi possível gerar a prévia (código "+this.codigoErroRpc(erro)+"). Confira as variáveis e tente novamente.";
+      return false;
+    }
   },
 
   async salvar(d) {
@@ -152,18 +172,25 @@ export default {
     const token=PainelSeguro.accessToken,geracao=this.geracao;
     this.carregando=true;
     try {
-      const salvo=await Q_Config_Salvar.run({
+      const resposta=await Q_Config_Salvar.run({
         accessToken:token,botId:valor.botId,tipo:valor.tipo,
         mensagem:valor.mensagem,antecedencia:valor.dias
       });
       if (this.geracao!==geracao || !this.autorizado() || token!==PainelSeguro.accessToken) return false;
-      if (!salvo || salvo.tipo_notificacao!==valor.tipo) throw new Error("Resultado inesperado");
-      const lista=await Q_Config_Listar.run({accessToken:token,botId:valor.botId});
+      const salvo=this.respostaRpc(resposta);
+      if (!salvo || Array.isArray(salvo) || typeof salvo!=="object" ||
+          salvo.tipo_notificacao!==valor.tipo || !salvo.id) throw new Error("FORMATO_SALVAR");
+      const respostaLista=await Q_Config_Listar.run({accessToken:token,botId:valor.botId});
       if (this.geracao!==geracao || !this.autorizado() || token!==PainelSeguro.accessToken) return false;
-      this.botId=valor.botId;this.modelos=Array.isArray(lista)?lista:[];
+      const lista=this.respostaRpc(respostaLista);
+      if (!Array.isArray(lista)) throw new Error("FORMATO_LISTAR");
+      this.botId=valor.botId;this.modelos=lista;
       this.status=salvo.ativo ? "Modelo atualizado. Alterações aplicáveis a notificações futuras." : "Modelo salvo inativo; ativação exclusiva do administrador.";
       return true;
-    } catch (_) { this.status="Erro ao salvar modelo. Consulte o Debug.";return false; }
+    } catch (erro) {
+      this.status="Não foi possível confirmar o salvamento (código "+this.codigoErroRpc(erro)+"). Atualize os modelos antes de tentar de novo.";
+      return false;
+    }
     finally { if(this.geracao===geracao)this.carregando=false; }
   },
 
