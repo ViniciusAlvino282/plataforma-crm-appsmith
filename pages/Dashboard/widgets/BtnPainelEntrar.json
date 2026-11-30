@@ -1,13 +1,16 @@
 {
   "animateLoading": true,
   "borderRadius": "{{appsmith.theme.borderRadius.appBorderRadius}}",
-  "bottomRow": 28,
+  "bottomRow": 34,
   "dynamicBindingPathList": [
     {
       "key": "isVisible"
     },
     {
       "key": "isDisabled"
+    },
+    {
+      "key": "text"
     }
   ],
   "dynamicHeight": "FIXED",
@@ -18,33 +21,33 @@
   ],
   "fontFamily": "{{appsmith.theme.fontFamily.appFont}}",
   "isLoading": false,
-  "isVisible": "{{!PainelSeguro.autenticado() && !PainelSeguro.restaurando}}",
+  "isVisible": "{{PainelSeguro.inicializado && !PainelSeguro.autenticado() && !PainelSeguro.restaurando}}",
   "key": "ms6login14",
   "leftColumn": 17,
   "maxDynamicHeight": 9000,
   "minDynamicHeight": 4,
-  "mobileBottomRow": 25,
+  "mobileBottomRow": 31,
   "mobileLeftColumn": 0,
   "mobileRightColumn": 24,
-  "mobileTopRow": 19,
+  "mobileTopRow": 25,
   "needsErrorInfo": false,
-  "originalBottomRow": 28,
-  "originalTopRow": 22,
+  "originalBottomRow": 34,
+  "originalTopRow": 28,
   "parentColumnSpace": 6.84375,
   "parentId": "0",
   "parentRowSpace": 10,
   "renderMode": "CANVAS",
   "responsiveBehavior": "fill",
   "rightColumn": 47,
-  "topRow": 22,
+  "topRow": 28,
   "type": "BUTTON_WIDGET",
   "version": 1,
   "widgetId": "ms6login14",
   "widgetName": "BtnPainelEntrar",
   "minHeight": 4,
-  "text": "Entrar",
+  "text": "{{PainelSeguro.carregando ? 'Acessando...' : 'Entrar no Magika CRM'}}",
   "buttonColor": "#24545A",
   "buttonVariant": "PRIMARY",
   "isDisabled": "{{PainelSeguro.carregando || !InputPainelEmail.isValid || !InputPainelSenha.text}}",
-  "onClick": "{{(async () => {\n  const result = await PainelSeguro.entrar(InputPainelEmail.text, InputPainelSenha.text);\n  await resetWidget(\"InputPainelSenha\", true);\n  if (!result) showAlert(\"Falha na autenticação do painel\", \"error\");\n})()}}"
+  "onClick": "{{(async () => { const result = await PainelSeguro.entrar(InputPainelEmail.text.trim(), InputPainelSenha.text); await resetWidget('InputPainelSenha', true); if (!result) showAlert('Não foi possível entrar. Confira a orientação abaixo do formulário.', 'warning'); })()}}"
 }
