@@ -1,0 +1,50 @@
+{
+  "animateLoading": true,
+  "borderRadius": "{{appsmith.theme.borderRadius.appBorderRadius}}",
+  "bottomRow": 138,
+  "dynamicBindingPathList": [
+    {
+      "key": "isVisible"
+    },
+    {
+      "key": "isDisabled"
+    }
+  ],
+  "dynamicHeight": "FIXED",
+  "dynamicTriggerPathList": [
+    {
+      "key": "onClick"
+    }
+  ],
+  "fontFamily": "{{appsmith.theme.fontFamily.appFont}}",
+  "isLoading": false,
+  "isVisible": "{{AuthMagika.perfil === 'operador' && AuthMagika.autenticado() && !!CentralMagika.configuracoes}}",
+  "key": "mgcfgx8h",
+  "leftColumn": 10,
+  "maxDynamicHeight": 9000,
+  "minDynamicHeight": 4,
+  "mobileBottomRow": 138,
+  "mobileLeftColumn": 0,
+  "mobileRightColumn": 24,
+  "mobileTopRow": 130,
+  "needsErrorInfo": false,
+  "originalBottomRow": 138,
+  "originalTopRow": 130,
+  "parentColumnSpace": 6.84375,
+  "parentId": "0",
+  "parentRowSpace": 10,
+  "renderMode": "CANVAS",
+  "responsiveBehavior": "fill",
+  "rightColumn": 54,
+  "topRow": 130,
+  "type": "BUTTON_WIDGET",
+  "version": 1,
+  "widgetId": "mgcfgx8h",
+  "widgetName": "BtnTestarOperador",
+  "minHeight": 4,
+  "text": "Testar bloqueio de edição",
+  "buttonColor": "#24545A",
+  "buttonVariant": "PRIMARY",
+  "isDisabled": "{{CentralMagika.carregando}}",
+  "onClick": "{{CentralMagika.testarBloqueioOperador()}}"
+}

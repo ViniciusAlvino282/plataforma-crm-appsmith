@@ -1,0 +1,49 @@
+{
+  "animateLoading": true,
+  "borderRadius": "{{appsmith.theme.borderRadius.appBorderRadius}}",
+  "bottomRow": 268,
+  "dynamicBindingPathList": [
+    {
+      "key": "isVisible"
+    },
+    {
+      "key": "text"
+    }
+  ],
+  "dynamicHeight": "AUTO_HEIGHT",
+  "dynamicTriggerPathList": [],
+  "fontFamily": "{{appsmith.theme.fontFamily.appFont}}",
+  "fontSize": "0.95rem",
+  "fontStyle": "NORMAL",
+  "isLoading": false,
+  "isVisible": "{{AuthMagika.operadorOuAdmin()}}",
+  "key": "msgptext10",
+  "leftColumn": 10,
+  "maxDynamicHeight": 9000,
+  "minDynamicHeight": 4,
+  "minWidth": 450,
+  "mobileBottomRow": 268,
+  "mobileLeftColumn": 0,
+  "mobileRightColumn": 24,
+  "mobileTopRow": 253,
+  "needsErrorInfo": false,
+  "originalBottomRow": 268,
+  "originalTopRow": 253,
+  "overflow": "NONE",
+  "parentColumnSpace": 6.84375,
+  "parentId": "0",
+  "parentRowSpace": 10,
+  "renderMode": "CANVAS",
+  "responsiveBehavior": "fill",
+  "rightColumn": 54,
+  "shouldTruncate": false,
+  "text": "{{CentralMagika.previaMensagem ? 'Pré-visualização (sem envio):\\n' + CentralMagika.previaMensagem : 'Clique em Pré-visualizar para conferir as variáveis.'}}",
+  "textAlign": "LEFT",
+  "textColor": "#26383A",
+  "topRow": 253,
+  "truncateButtonColor": "{{appsmith.theme.colors.primaryColor}}",
+  "type": "TEXT_WIDGET",
+  "version": 1,
+  "widgetId": "msgptext10",
+  "widgetName": "TxtModeloPrevia"
+}

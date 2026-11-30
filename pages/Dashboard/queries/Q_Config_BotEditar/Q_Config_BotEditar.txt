@@ -1,0 +1,1 @@
+{"p_bot_id":"{{this.params.botId}}","p_nome":{{JSON.stringify(this.params.nome)}},"p_telefone":{{JSON.stringify(this.params.telefone)}}}
