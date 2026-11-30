@@ -1,7 +1,7 @@
 {
   "animateLoading": true,
   "borderRadius": "{{appsmith.theme.borderRadius.appBorderRadius}}",
-  "bottomRow": 43,
+  "bottomRow": 53,
   "dynamicBindingPathList": [
     {
       "key": "text"
@@ -21,13 +21,13 @@
   "leftColumn": 17,
   "maxDynamicHeight": 9000,
   "minDynamicHeight": 4,
-  "mobileBottomRow": 41,
+  "mobileBottomRow": 48,
   "mobileLeftColumn": 0,
   "mobileRightColumn": 24,
-  "mobileTopRow": 32,
+  "mobileTopRow": 40,
   "needsErrorInfo": false,
-  "originalBottomRow": 43,
-  "originalTopRow": 35,
+  "originalBottomRow": 53,
+  "originalTopRow": 45,
   "overflow": "NONE",
   "parentColumnSpace": 6.84375,
   "parentId": "0",
@@ -39,7 +39,7 @@
   "text": "{{(!PainelSeguro.inicializado || PainelSeguro.restaurando) ? 'Verificando sessão...' : PainelSeguro.mensagem}}",
   "textAlign": "LEFT",
   "textColor": "#9B3A37",
-  "topRow": 35,
+  "topRow": 45,
   "truncateButtonColor": "{{appsmith.theme.colors.primaryColor}}",
   "type": "TEXT_WIDGET",
   "version": 1,
