@@ -124,11 +124,36 @@ export default {
   },
 
   codigoErroRpc(erro) {
+    // Somente codigos tecnicos, nunca resposta bruta, JWT ou payload da API.
+    const mensagem=String(erro?.message||"");
+    const interno=/^(?:FORMATO_[A-Z_]+|RESPOSTA_[A-Z_]+)$/.test(mensagem)?mensagem:"";
     const codigo=String(
       erro?.code || erro?.responseJSON?.code || erro?.response?.data?.code ||
-      erro?.responseMeta?.statusCode || erro?.response?.status || erro?.status || "DESCONHECIDO"
+      erro?.responseMeta?.statusCode || erro?.response?.status || erro?.status || interno || "DESCONHECIDO"
     );
-    return codigo.replace(/[^A-Za-z0-9_-]/g,"").slice(0,25)||"DESCONHECIDO";
+    return codigo.replace(/[^A-Za-z0-9_-]/g,"").slice(0,32)||"DESCONHECIDO";
+  },
+
+  textoPreviaRpc(resposta) {
+    // PostgREST devolve text como string JSON. Conectores podem envelopar em
+    // data/body/result; suportar essas formas sem converter objeto arbitrario.
+    let valor=this.respostaRpc(resposta);
+    if (valor && typeof valor==="object" && !Array.isArray(valor)) {
+      if (valor.code || valor.error) throw Object.assign(
+        new Error("ERRO_RPC_PREVIA"),{code:String(valor.code||"ERRO_RPC_PREVIA")}
+      );
+      for (const chave of ["data","body","result"]) {
+        if (Object.prototype.hasOwnProperty.call(valor,chave)) {
+          valor=this.respostaRpc(valor[chave]);
+          break;
+        }
+      }
+    }
+    if (typeof valor!=="string") {
+      const tipo=Array.isArray(valor)?"ARRAY":valor===null?"NULL":typeof valor==="object"?"OBJETO":typeof valor;
+      throw new Error("FORMATO_PREVIA_"+tipo.toUpperCase());
+    }
+    return valor;
   },
 
   validar(d) {
@@ -152,13 +177,12 @@ export default {
           nome_grupo:"Grupo de exemplo",nome_turma:"Turma de exemplo",data_vencimento:"30/11/2026"}
       });
       if (this.geracao!==geracao || !this.autorizado() || token!==PainelSeguro.accessToken) return false;
-      const previa=this.respostaRpc(retorno);
-      if (typeof previa!=="string") throw new Error("FORMATO_PREVIA");
+      const previa=this.textoPreviaRpc(retorno);
       this.previa=previa;this.status="Prévia gerada. Nenhuma mensagem enviada.";
       return true;
     } catch (erro) {
       this.previa="";
-      this.status="Não foi possível gerar a prévia (código "+this.codigoErroRpc(erro)+"). Confira as variáveis e tente novamente.";
+      this.status="Prévia não gerada (código "+this.codigoErroRpc(erro)+"). Nenhuma mensagem enviada.";
       return false;
     }
   },
