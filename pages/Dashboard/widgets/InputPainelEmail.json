@@ -1,7 +1,7 @@
 {
   "animateLoading": true,
   "borderRadius": "0.5rem",
-  "bottomRow": 28,
+  "bottomRow": 38,
   "dynamicBindingPathList": [
     {
       "key": "isVisible"
@@ -19,20 +19,20 @@
   "leftColumn": 17,
   "maxDynamicHeight": 9000,
   "minDynamicHeight": 4,
-  "mobileBottomRow": 24,
+  "mobileBottomRow": 34,
   "mobileLeftColumn": 0,
   "mobileRightColumn": 24,
-  "mobileTopRow": 18,
+  "mobileTopRow": 26,
   "needsErrorInfo": false,
-  "originalBottomRow": 28,
-  "originalTopRow": 21,
+  "originalBottomRow": 38,
+  "originalTopRow": 30,
   "parentColumnSpace": 6.84375,
   "parentId": "0",
   "parentRowSpace": 10,
   "renderMode": "CANVAS",
   "responsiveBehavior": "fill",
   "rightColumn": 47,
-  "topRow": 21,
+  "topRow": 30,
   "type": "INPUT_WIDGET_V2",
   "version": 1,
   "widgetId": "ms6email12",
@@ -50,5 +50,7 @@
   "errorMessage": "Informe um e-mail válido",
   "tooltip": "",
   "textColor": "#26383A",
-  "labelTextColor": "#26383A"
+  "labelTextColor": "#26383A",
+  "fontSize": "1rem",
+  "labelTextSize": "1rem"
 }
