@@ -1,10 +1,13 @@
 {
   "animateLoading": true,
   "borderRadius": "0.5rem",
-  "bottomRow": 22,
+  "bottomRow": 26,
   "dynamicBindingPathList": [
     {
       "key": "isVisible"
+    },
+    {
+      "key": "isDisabled"
     }
   ],
   "dynamicHeight": "FIXED",
@@ -16,20 +19,20 @@
   "leftColumn": 17,
   "maxDynamicHeight": 9000,
   "minDynamicHeight": 4,
-  "mobileBottomRow": 19,
+  "mobileBottomRow": 23,
   "mobileLeftColumn": 0,
   "mobileRightColumn": 24,
-  "mobileTopRow": 13,
+  "mobileTopRow": 17,
   "needsErrorInfo": false,
-  "originalBottomRow": 22,
-  "originalTopRow": 15,
+  "originalBottomRow": 26,
+  "originalTopRow": 19,
   "parentColumnSpace": 6.84375,
   "parentId": "0",
   "parentRowSpace": 10,
   "renderMode": "CANVAS",
   "responsiveBehavior": "fill",
   "rightColumn": 47,
-  "topRow": 15,
+  "topRow": 19,
   "type": "INPUT_WIDGET_V2",
   "version": 1,
   "widgetId": "ms6pass13",
@@ -42,9 +45,9 @@
   "defaultText": "",
   "isRequired": true,
   "isReadOnly": false,
-  "isDisabled": false,
+  "isDisabled": "{{PainelSeguro.carregando}}",
   "autoFocus": false,
-  "errorMessage": "Informe um e-mail válido",
+  "errorMessage": "Informe sua senha",
   "tooltip": "",
   "textColor": "#26383A",
   "labelTextColor": "#26383A"
