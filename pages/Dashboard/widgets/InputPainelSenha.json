@@ -1,7 +1,7 @@
 {
   "animateLoading": true,
   "borderRadius": "0.5rem",
-  "bottomRow": 36,
+  "bottomRow": 47,
   "dynamicBindingPathList": [
     {
       "key": "isVisible"
@@ -19,20 +19,20 @@
   "leftColumn": 17,
   "maxDynamicHeight": 9000,
   "minDynamicHeight": 4,
-  "mobileBottomRow": 31,
+  "mobileBottomRow": 43,
   "mobileLeftColumn": 0,
   "mobileRightColumn": 24,
-  "mobileTopRow": 25,
+  "mobileTopRow": 35,
   "needsErrorInfo": false,
-  "originalBottomRow": 36,
-  "originalTopRow": 29,
+  "originalBottomRow": 47,
+  "originalTopRow": 39,
   "parentColumnSpace": 6.84375,
   "parentId": "0",
   "parentRowSpace": 10,
   "renderMode": "CANVAS",
   "responsiveBehavior": "fill",
   "rightColumn": 47,
-  "topRow": 29,
+  "topRow": 39,
   "type": "INPUT_WIDGET_V2",
   "version": 1,
   "widgetId": "ms6pass13",
@@ -50,5 +50,7 @@
   "errorMessage": "Informe sua senha",
   "tooltip": "",
   "textColor": "#26383A",
-  "labelTextColor": "#26383A"
+  "labelTextColor": "#26383A",
+  "fontSize": "1rem",
+  "labelTextSize": "1rem"
 }
