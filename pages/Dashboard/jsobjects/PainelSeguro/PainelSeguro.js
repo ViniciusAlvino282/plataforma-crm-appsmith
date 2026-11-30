@@ -3,7 +3,7 @@ export default {
   expiresAt: 0,
   perfil: null,
   snapshot: null,
-  mensagem: "Entre com sua conta Supabase para carregar os dados do Dashboard.",
+  mensagem: "Entre com sua conta Supabase para carregar os dados do painel.",
   carregando: false,
   restaurando: false,
   inicializado: false,
@@ -163,7 +163,7 @@ export default {
       return null;
     }
     this.programarRenovacao(geracao);
-    this.mensagem = "Dashboard autenticado: " + dados.perfil + ".";
+    this.mensagem = "Painel autenticado: " + dados.perfil + ".";
     return {perfil: dados.perfil};
   },
 
@@ -198,7 +198,7 @@ export default {
       const item = this.persistida();
       if (!item) {
         await this.descartarPersistencia();
-        this.mensagem = "Entre com sua conta Supabase para carregar o Dashboard.";
+        this.mensagem = "Entre com sua conta Supabase para carregar o painel.";
         return null;
       }
       const geracao = this.geracao;
@@ -228,7 +228,7 @@ export default {
       if (this.geracao === geracao) {
         this.limpar();
         await this.descartarPersistencia();
-        this.mensagem = "Não foi possível autenticar ou consultar o Dashboard.";
+        this.mensagem = "Não foi possível autenticar ou consultar os dados do painel.";
       }
       return null;
     } finally {
