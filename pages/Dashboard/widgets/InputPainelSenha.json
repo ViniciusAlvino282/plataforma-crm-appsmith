@@ -1,7 +1,7 @@
 {
   "animateLoading": true,
-  "borderRadius": "0.5rem",
-  "bottomRow": 47,
+  "borderRadius": "0.65rem",
+  "bottomRow": 70,
   "dynamicBindingPathList": [
     {
       "key": "isVisible"
@@ -19,25 +19,25 @@
   "leftColumn": 17,
   "maxDynamicHeight": 9000,
   "minDynamicHeight": 4,
-  "mobileBottomRow": 43,
+  "mobileBottomRow": 55,
   "mobileLeftColumn": 0,
   "mobileRightColumn": 24,
-  "mobileTopRow": 35,
+  "mobileTopRow": 46,
   "needsErrorInfo": false,
-  "originalBottomRow": 47,
-  "originalTopRow": 39,
+  "originalBottomRow": 70,
+  "originalTopRow": 59,
   "parentColumnSpace": 6.84375,
   "parentId": "0",
   "parentRowSpace": 10,
   "renderMode": "CANVAS",
   "responsiveBehavior": "fill",
   "rightColumn": 47,
-  "topRow": 39,
+  "topRow": 59,
   "type": "INPUT_WIDGET_V2",
   "version": 1,
   "widgetId": "ms6pass13",
   "widgetName": "InputPainelSenha",
-  "minHeight": 4,
+  "minHeight": 6,
   "label": "Senha",
   "labelPosition": "Top",
   "inputType": "PASSWORD",
@@ -51,6 +51,6 @@
   "tooltip": "",
   "textColor": "#26383A",
   "labelTextColor": "#26383A",
-  "fontSize": "1rem",
-  "labelTextSize": "1rem"
+  "fontSize": "1.3rem",
+  "labelTextSize": "1.3rem"
 }
