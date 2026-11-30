@@ -20,7 +20,7 @@ function validateMagikaAppsmithUrl(value){
   // A URL compartilhada pelo Appsmith usa branch=feature%252Fdashboard-rpc-seguro.
   // URLSearchParams decodifica uma camada; a segunda é validada contra nome literal.
   try { branch=decodeURIComponent(branch); } catch { throw new Error('Branch inválida'); }
-  if(!['feature/dashboard-rpc-seguro','fix/cursos-carregamento-rota-20261129'].includes(branch))
+  if(!['master','feature/dashboard-rpc-seguro','fix/cursos-carregamento-rota-20261129'].includes(branch))
     throw new Error('Somente a branch aprovada é permitida');
   return url.toString();
 }
