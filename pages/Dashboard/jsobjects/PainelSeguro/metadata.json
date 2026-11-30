@@ -25,7 +25,7 @@
       },
       {
         "name": "mensagem",
-        "value": "\"Entre com sua conta Supabase para carregar os dados do Dashboard.\""
+        "value": "\"Entre com sua conta Supabase para carregar os dados do painel.\""
       },
       {
         "name": "carregando",
@@ -42,6 +42,10 @@
       {
         "name": "geracao",
         "value": "0"
+      },
+      {
+        "name": "loginRevision",
+        "value": "null"
       },
       {
         "name": "timerExpiracao",

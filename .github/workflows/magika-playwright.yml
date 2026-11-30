@@ -3,14 +3,24 @@ on:
   push:
     branches:
       - feature/dashboard-rpc-seguro
+      - fix/cursos-carregamento-rota-20261129
     paths:
       - ".github/workflows/magika-playwright.yml"
       - "tests/**"
       - "playwright.config.cjs"
+      - "pages/**"
+      - "database/migrations/**"
+  pull_request:
+    paths:
+      - ".github/workflows/magika-playwright.yml"
+      - "tests/**"
+      - "playwright.config.cjs"
+      - "pages/**"
+      - "database/migrations/**"
   workflow_dispatch:
     inputs:
       app_url:
-        description: "URL publicada do Magika CRM com branch feature/dashboard-rpc-seguro (nao use o editor)"
+        description: "URL publicada do Magika CRM na branch sob teste (não use o editor)"
         required: false
         type: string
       run_authenticated:
@@ -103,7 +113,7 @@ jobs:
       - name: Instalar navegador
         run: npx playwright install --with-deps chromium
       - name: Homologar versão publicada, login e cinco módulos em desktop e mobile
-        run: npx playwright test -c playwright.config.cjs tests/e2e/appsmith-integrated.spec.cjs
+        run: npx playwright test -c playwright.config.cjs tests/e2e/appsmith-integrated.spec.cjs tests/e2e/rpc-profiles.spec.cjs
       - name: Enviar relatorio apenas textual (sem capturas de alunos ou tokens)
         if: always()
         uses: actions/upload-artifact@v4

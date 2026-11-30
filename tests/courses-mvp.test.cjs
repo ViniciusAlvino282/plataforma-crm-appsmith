@@ -135,7 +135,7 @@ test('Editor reage apenas ao resultado de sua própria tentativa',()=>{
  assert.match(js,/answer\.requestId===courseSaveRequestId/);
  assert.match(js,/courseSaveFeedback/);
  assert.match(js,/requestId:id/);
- assert.match(js,/Não recebemos confirmação do salvamento/);
+ assert.match(js,/O salvamento não foi confirmado/);
  assert.match(widget.onCursoSalvar,/ConfigPainel\.salvarCurso/);
 });
 
@@ -150,13 +150,12 @@ test('Consulta Appsmith envia JSON de curso como texto para adaptador REST',()=>
  assert.match(migration,/notify pgrst, 'reload schema'/);
 });
 
-test('Course API body uses REST this.params fields without double serializing',()=>{
+test('Course API body usa JSON simples sem serialização dupla',()=>{
  const q=JSON.parse(read('pages/Dashboard/queries/Q_Cursos_Salvar/metadata.json'));
  const body=q.unpublishedAction.actionConfiguration.body;
- assert.ok(body.includes('this.params.dados?.nome'));
- assert.ok(body.includes('"p_dados": {'));
+ assert.match(body,/JSON\.stringify\(\{p_dados:this\.params\.dados\}\)/);
  assert.ok(!body.includes('Q_Cursos_Salvar.params'));
- assert.ok(!body.includes('JSON.stringify'));
+ assert.ok(!body.includes('JSON.stringify(JSON.stringify'));
 });
 
 test('Controlador não chama mais a consulta REST com corpo corrompido',()=>{
@@ -368,31 +367,33 @@ test('Navegação F5: restaura somente o ID do curso, aba e módulos, sem creden
 });
 
 
-test('Restauracao F5: rota chega depois do perfil sem perder tentativa de retorno',()=>{
+test('Restauracao F5: rota chega depois do perfil sem perder tentativa de retorno',async()=>{
  for(const d of ['srcDoc','uncompiledSrcDoc']){
   const js=widget[d].js;
   assert.doesNotMatch(js,/if\(!route\|\|!pages\[route\.page\]\)\{magikaRouteRestored=true;return\}/);
   assert.match(js,/if\(!route\|\|!pages\[route\.page\]\)return;/);
   assert.match(js,/window\.appsmith\?\.model\?\.magikaSavedRoute/);
-  assert.match(js,/function magikaHistoryPush\(\)\{\n if\(magikaHistoryRestoring\)return;\n magikaSaveRoute\(\);/);
+  assert.match(js,/function magikaHistoryPush\(\)\{\n if\(magikaHistoryRestoring\)return;[\s\S]*?magikaRouteRestored=true;\n magikaSaveRoute\(\);/);
   const fn=js.slice(js.indexOf('function magikaReadRoute(model){'),js.indexOf('let magikaHistoryRestoring=',js.indexOf('function magikaReadRoute(model){')));
   const state={restored:false,loadRequested:false};
   const run=new Function('page','saved','state','window','arr','coursePanel',
    'let magikaRouteRestored=state.restored,magikaRouteLoadRequested=state.loadRequested;'+
    "let current='overview',courseEditorOpen=false,courseDraft=null,courseDirty=false,"+
-   "courseManagerTab='gerais',courseExpandedModules=[];const pages={overview:{},courses:{}};"+
+   "courseManagerTab='gerais',courseExpandedModules=[],courseItemEditingId='',courseContentType='',courseItemModulePreset='',courseItemEditorOpen=false;const pages={overview:{},courses:{}};"+
    "function magikaReadRoute(m){return m.magikaSavedRoute||null}"+
-   fn.slice(fn.indexOf('function magikaResumeRoute(model){'))+
-   'magikaResumeRoute({magikaSavedRoute:saved});'+
-   'return {restored:magikaRouteRestored,loadRequested:magikaRouteLoadRequested,current,courseEditorOpen,courseDraft,courseManagerTab}');
-  const win={appsmith:{updateModel:()=>Promise.resolve(),triggerEvent:()=>{}}};
+   fn.slice(fn.indexOf('async function magikaResumeRoute(model){'))+
+   'return magikaResumeRoute({magikaSavedRoute:saved}).then(()=>'+
+   '({restored:magikaRouteRestored,loadRequested:magikaRouteLoadRequested,current,courseEditorOpen,courseDraft,courseManagerTab}));');
+  const calls=[];
+  const win={appsmith:{updateModel:async({courseId})=>{await Promise.resolve();calls.push(courseId);},triggerEvent:name=>calls.push(name)}};
   const coursePanel={perfil:'operador',lista:[{id:'id-1',nome:'Curso da sessão',formato:'turma'}]};
-  const initial=run('overview',null,state,win,x=>Array.isArray(x)?x:[],coursePanel);
+  const initial=await run('overview',null,state,win,x=>Array.isArray(x)?x:[],coursePanel);
   assert.equal(initial.restored,false);
-  const loaded=run('overview',{page:'courses',courseId:'id-1',tab:'programa'},state,win,x=>Array.isArray(x)?x:[],coursePanel);
+  const loaded=await run('overview',{page:'courses',courseId:'id-1',tab:'programa'},state,win,x=>Array.isArray(x)?x:[],coursePanel);
   assert.equal(loaded.restored,true);
   assert.equal(loaded.current,'courses');
   assert.equal(loaded.courseEditorOpen,true);
   assert.equal(loaded.courseDraft.nome,'Curso da sessão');
+  assert.deepEqual(calls,['id-1','onCursoConteudo']);
  }
 });

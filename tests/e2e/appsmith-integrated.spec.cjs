@@ -67,10 +67,13 @@ async function ensureCrmLogin(page){
   // Nunca preencher credenciais do Supabase se o login interno Magika
   // não estiver efetivamente visível.
   const expected='/app/magika-crm/dashboard-6afa7f75524496b7e04efa6a';
-  const marker=page.getByText('Acesso ao Magika CRM',{exact:true});
+  const marker=page.getByText(/^(Acesso ao Magika CRM|Bem-vindo ao Magika CRM)$/i);
   let seen=false;
   try {
     await expect(marker).toBeVisible({timeout:25000});
+    await expect(page.locator('input[type="email"]').first()).toBeVisible();
+    await expect(page.locator('input[type="password"]').first()).toBeVisible();
+    validateMagikaAppsmithUrl(page.url());
     seen=true;
   } catch {
     seen=false;
@@ -80,7 +83,7 @@ async function ensureCrmLogin(page){
     const ui=await page.evaluate(()=>({
       visibleMagikaLoginText:Array.from(document.querySelectorAll('body *'))
         .some(el=>el.children.length===0 && el.getClientRects().length>0 &&
-          /Acesso ao Magika CRM/i.test(el.textContent||'')),
+          /^(Acesso ao Magika CRM|Bem-vindo ao Magika CRM)$/i.test((el.textContent||'').trim())),
       visibleEmailField:Boolean(document.querySelector('input[type="email"]')?.getClientRects().length),
       visiblePasswordField:Boolean(document.querySelector('input[type="password"]')?.getClientRects().length),
       buttonCount:Array.from(document.querySelectorAll('button,[role="button"]'))
@@ -100,8 +103,9 @@ async function signIn(page,role){
   await page.goto(site,{waitUntil:'domcontentloaded'});
   await ensureCrmLogin(page);
   await page.locator('input[type="email"]').first().fill(email);
-  await page.locator('input[type="password"]').first().fill(pass);
-  await (await findLoginAction(page)).click();
+  const password = page.locator('input[type="password"]').first();
+  await password.fill(pass);
+  await password.press('Enter');
   const frame=await widgetFrame(page);
   await expect(frame.locator('[data-page="students"]')).toHaveCount(1);
   return frame;

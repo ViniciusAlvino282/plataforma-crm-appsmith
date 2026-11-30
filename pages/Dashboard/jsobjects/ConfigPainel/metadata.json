@@ -112,16 +112,20 @@
         "value": "''"
       },
       {
+        "name": "cursoConteudoSituacao",
+        "value": "''"
+      },
+      {
+        "name": "cursoConteudoRequisicao",
+        "value": "0"
+      },
+      {
         "name": "ultimoCursoId",
         "value": "null"
       },
       {
         "name": "cursoResultado",
         "value": "null"
-      },
-      {
-        "name": "cursoConteudoSituacao",
-        "value": "\"\""
       }
     ]
   }

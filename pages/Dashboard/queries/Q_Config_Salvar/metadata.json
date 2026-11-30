@@ -11,7 +11,7 @@
           "value": "application/json"
         }
       ],
-      "body": "{{JSON.stringify({p_bot_id:this.params.botId,p_tipo:this.params.tipo,p_mensagem:this.params.mensagem,p_antecedencia:this.params.antecedencia})}}\n",
+      "body": "{\n  \"p_bot_id\": \"{{this.params.botId}}\",\n  \"p_tipo\": \"{{this.params.tipo}}\",\n  \"p_mensagem\": {{this.params.mensagem}},\n  \"p_antecedencia\": {{Number(this.params.antecedencia)}}\n}",
       "bodyFormData": [],
       "encodeParamsToggle": true,
       "formData": {

@@ -11,7 +11,7 @@
           "value": "application/json"
         }
       ],
-      "body": "{\n  \"p_dados\": {\n    \"id\": {{this.params.dados?.id || null}},\n    \"nome\": {{this.params.dados?.nome || \"\"}},\n    \"formato\": {{this.params.dados?.formato || \"turma\"}},\n    \"descricao\": {{this.params.dados?.descricao || \"\"}},\n    \"descricao_curta\": {{this.params.dados?.descricao_curta || \"\"}},\n    \"subtitulo\": {{this.params.dados?.subtitulo || \"\"}},\n    \"slug\": {{this.params.dados?.slug || null}},\n    \"carga_horaria_minutos\": {{this.params.dados?.carga_horaria_minutos || null}},\n    \"categoria_id\": {{this.params.dados?.categoria_id || null}}\n  }\n}\n",
+      "body": "{{JSON.stringify({p_dados:this.params.dados})}}\n",
       "bodyFormData": [],
       "encodeParamsToggle": true,
       "formData": {

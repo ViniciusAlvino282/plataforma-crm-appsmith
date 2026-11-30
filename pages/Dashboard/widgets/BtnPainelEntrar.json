@@ -1,13 +1,16 @@
 {
   "animateLoading": true,
-  "borderRadius": "{{appsmith.theme.borderRadius.appBorderRadius}}",
-  "bottomRow": 30,
+  "borderRadius": "0.65rem",
+  "bottomRow": 36,
   "dynamicBindingPathList": [
     {
       "key": "isVisible"
     },
     {
       "key": "isDisabled"
+    },
+    {
+      "key": "text"
     }
   ],
   "dynamicHeight": "FIXED",
@@ -18,33 +21,34 @@
   ],
   "fontFamily": "{{appsmith.theme.fontFamily.appFont}}",
   "isLoading": false,
-  "isVisible": "{{PainelSeguro.inicializado && !PainelSeguro.restaurando && !PainelSeguro.autenticado()}}",
+  "isVisible": "{{PainelSeguro.inicializado && !PainelSeguro.autenticado() && !PainelSeguro.restaurando}}",
   "key": "ms6login14",
   "leftColumn": 17,
   "maxDynamicHeight": 9000,
   "minDynamicHeight": 4,
-  "mobileBottomRow": 25,
+  "mobileBottomRow": 36,
   "mobileLeftColumn": 0,
   "mobileRightColumn": 24,
-  "mobileTopRow": 20,
+  "mobileTopRow": 30,
   "needsErrorInfo": false,
-  "originalBottomRow": 30,
-  "originalTopRow": 24,
+  "originalBottomRow": 36,
+  "originalTopRow": 30,
   "parentColumnSpace": 6.84375,
   "parentId": "0",
   "parentRowSpace": 10,
   "renderMode": "CANVAS",
   "responsiveBehavior": "fill",
   "rightColumn": 47,
-  "topRow": 24,
+  "topRow": 30,
   "type": "BUTTON_WIDGET",
   "version": 1,
   "widgetId": "ms6login14",
   "widgetName": "BtnPainelEntrar",
   "minHeight": 4,
-  "text": "Entrar",
+  "text": "{{PainelSeguro.carregando ? 'Acessando...' : 'Entrar no Magika CRM'}}",
   "buttonColor": "#24545A",
   "buttonVariant": "PRIMARY",
   "isDisabled": "{{PainelSeguro.carregando || !InputPainelEmail.isValid || !InputPainelSenha.text}}",
-  "onClick": "{{(async () => {\n  const result = await PainelSeguro.entrar(InputPainelEmail.text, InputPainelSenha.text);\n  await resetWidget(\"InputPainelSenha\", true);\n  if (!result) showAlert(\"Falha na autenticação do painel\", \"error\");\n})()}}"
+  "onClick": "{{(async () => {\n  if (PainelSeguro.carregando || !PainelSeguro.inicializado ||\n      PainelSeguro.restaurando || PainelSeguro.autenticado() ||\n      !InputPainelEmail.isValid || !InputPainelSenha.text) return;\n  const result = await PainelSeguro.entrar(InputPainelEmail.text.trim(), InputPainelSenha.text);\n  await resetWidget(\"InputPainelSenha\", true);\n  if (!result) showAlert(\"Não foi possível entrar. Confira a orientação abaixo do formulário.\", \"warning\");\n})()}}",
+  "fontSize": "1.1rem"
 }

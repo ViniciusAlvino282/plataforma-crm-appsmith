@@ -142,6 +142,16 @@ test('Cursos: catálogo e edição em telas separadas com retorno e proteção d
  await expect(page.locator('#content h1')).toHaveText('Curso Teste 001');
  await expect(page.locator('[data-course-tab=programa]')).toHaveAttribute('aria-current','page');
  await expect(page.locator('#courseForm')).toHaveCount(0);
+ // Enquanto a RPC está pendente, não exibir falso estado vazio.
+ await expect(page.locator('.course-section-empty')).toContainText('Carregando módulos e aulas');
+ await expect(page.locator('.course-empty-state')).toHaveCount(0);
+ // Simula conclusão autenticada: curso realmente sem módulos.
+ await page.evaluate(()=>{
+  window.appsmith.model.coursePanel.conteudo={curso_id:'curso-1',modulos:[],materiais:[],midias:[],turmas:[]};
+  window.appsmith.model.coursePanel.conteudoSituacao='sucesso';
+  applyModel(window.appsmith.model,true);
+  render();
+ });
  await expect(page.locator('.course-empty-state')).toBeVisible();
  await page.locator('[data-course-type=modulo]').click();
  await expect(page.locator('#courseInlineEditor')).toBeVisible();

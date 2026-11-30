@@ -52,6 +52,7 @@ export default {
     this.cursoConteudo={curso_id:null,modulos:[],materiais:[]};
     this.cursoConteudoMensagem='';
     this.cursoConteudoSituacao='';
+    this.cursoConteudoRequisicao=0;
     this.ultimoCursoId=null;
     this.cursoResultado=null;
     this.minhasSessoes = [];
@@ -76,11 +77,13 @@ export default {
     const token=PainelSeguro.accessToken, geracao=this.geracao;
     this.carregando=true;
     try {
-      const bots=await Q_Config_Bots.run({accessToken:token});
+      const respostaBots=await Q_Config_Bots.run({accessToken:token});
       if (!this.autorizado() || PainelSeguro.accessToken!==token || this.geracao!==geracao) return false;
-      if (!Array.isArray(bots)) throw new Error("Bots inválidos");
-      this.bots=bots;
-      const escolhido=bots.find(x=>x.id===botSelecionado) || bots.find(x=>x.id===this.botId) || bots[0];
+      const bots=this.respostaRpc(respostaBots);
+      if (!Array.isArray(bots)) throw new Error("FORMATO_BOTS");
+      this.bots=bots.filter(b=>b && typeof b==="object" && typeof b.id==="string");
+      const escolhido=this.bots.find(x=>x.id===botSelecionado) ||
+        this.bots.find(x=>x.id===this.botId) || this.bots[0];
       this.botId=escolhido?.id || "";
       this.modelos=[];
       this.previa="";
@@ -90,18 +93,14 @@ export default {
         if (!this.autorizado() || PainelSeguro.accessToken!==token || this.geracao!==geracao) return false;
         // Alguns conectores REST expõem JSONB como objeto/lista; outros, como JSON textual.
         // Diferenciar [] válido de um corpo inesperado, sem esconder falha de permissão.
-        let configs=resposta;
-        if (typeof configs==="string") {
-          try { configs=JSON.parse(configs); }
-          catch (_) { throw new Error("RESPOSTA_NAO_JSON"); }
-        }
+        const configs=this.respostaRpc(resposta);
         if (!Array.isArray(configs)) {
           if (configs?.code) throw new Error("RPC_"+String(configs.code).slice(0,24));
           throw new Error("FORMATO_"+typeof configs);
         }
         this.modelos=configs;
       }
-      this.status=this.botId ? "Configurações carregadas com a sessão do Dashboard." : "Nenhum bot cadastrado.";
+      this.status=this.botId ? "Configurações carregadas com a sessão do Dashboard." : "Nenhum bot disponível para este perfil.";
       return true;
     } catch (erro) {
       if (this.geracao===geracao) {
@@ -109,12 +108,52 @@ export default {
         const codigo=String(erro?.responseMeta?.statusCode || erro?.response?.status || erro?.status || erro?.code || "").replace(/[^A-Za-z0-9_-]/g,"").slice(0,24);
         const tipo=String(erro?.message || "").slice(0,75);
         this.status="Falha na leitura das configurações"+(codigo?" ("+codigo+")":"")+
-          (tipo.startsWith("FORMATO_") || tipo==="RESPOSTA_NAO_JSON" || tipo.startsWith("RPC_") ? ": "+tipo : ". Verifique Q_Config_Listar no Debug.");
+          (tipo.startsWith("FORMATO_") || tipo.startsWith("RPC_") ? ": "+tipo : ". Verifique as consultas de bots e modelos.");
       }
       return false;
     } finally {
       if (this.geracao===geracao) this.carregando=false;
     }
+  },
+
+  // Normaliza resultados de RPC entregues como JSON ou texto JSON pelo conector.
+  respostaRpc(valor) {
+    if (typeof valor!=="string") return valor;
+    try { return JSON.parse(valor); }
+    catch (_) { return valor; }
+  },
+
+  codigoErroRpc(erro) {
+    // Somente codigos tecnicos, nunca resposta bruta, JWT ou payload da API.
+    const mensagem=String(erro?.message||"");
+    const interno=/^(?:FORMATO_[A-Z_]+|RESPOSTA_[A-Z_]+)$/.test(mensagem)?mensagem:"";
+    const codigo=String(
+      erro?.code || erro?.responseJSON?.code || erro?.response?.data?.code ||
+      erro?.responseMeta?.statusCode || erro?.response?.status || erro?.status || interno || "DESCONHECIDO"
+    );
+    return codigo.replace(/[^A-Za-z0-9_-]/g,"").slice(0,32)||"DESCONHECIDO";
+  },
+
+  textoPreviaRpc(resposta) {
+    // PostgREST devolve text como string JSON. Conectores podem envelopar em
+    // data/body/result; suportar essas formas sem converter objeto arbitrario.
+    let valor=this.respostaRpc(resposta);
+    if (valor && typeof valor==="object" && !Array.isArray(valor)) {
+      if (valor.code || valor.error) throw Object.assign(
+        new Error("ERRO_RPC_PREVIA"),{code:String(valor.code||"ERRO_RPC_PREVIA")}
+      );
+      for (const chave of ["data","body","result"]) {
+        if (Object.prototype.hasOwnProperty.call(valor,chave)) {
+          valor=this.respostaRpc(valor[chave]);
+          break;
+        }
+      }
+    }
+    if (typeof valor!=="string") {
+      const tipo=Array.isArray(valor)?"ARRAY":valor===null?"NULL":typeof valor==="object"?"OBJETO":typeof valor;
+      throw new Error("FORMATO_PREVIA_"+tipo.toUpperCase());
+    }
+    return valor;
   },
 
   validar(d) {
@@ -126,22 +165,41 @@ export default {
     return {botId:d.botId,tipo:d.tipo,mensagem,dias};
   },
 
-  async previsualizar(d) {
+  // A prévia é apenas uma representação local: não envia mensagem, não
+  // modifica banco e não substitui a validação da RPC no salvamento.
+  // As variáveis e regras espelham magika_private.crm_validar_modelo_mensagem.
+  previsualizar(d) {
     if (!this.autorizado()) return false;
-    let valor;
-    try { valor=this.validar(d); } catch (e) { this.status=e.message; return false; }
-    const token=PainelSeguro.accessToken,geracao=this.geracao;
     try {
-      const retorno=await Q_Config_Preview.run({
-        accessToken:token,mensagem:valor.mensagem,
-        variaveis:{nome_aluno:"Aluno de exemplo",nome_curso:"Curso de exemplo",
-          nome_grupo:"Grupo de exemplo",nome_turma:"Turma de exemplo",data_vencimento:"30/11/2026"}
-      });
-      if (this.geracao!==geracao || !this.autorizado() || token!==PainelSeguro.accessToken) return false;
-      if (typeof retorno!=="string") throw new Error("Prévia inesperada");
-      this.previa=retorno;this.status="Prévia gerada. Nenhuma mensagem enviada.";
+      const valor=this.validar(d);
+      const exemplos={
+        nome_aluno:"Aluno de exemplo",
+        nome_curso:"Curso de exemplo",
+        data_vencimento:"30/11/2026",
+        nome_grupo:"Grupo de exemplo",
+        nome_turma:"Turma de exemplo"
+      };
+      let texto=valor.mensagem;
+      for (const encontrado of texto.matchAll(/\{([^{}]+)\}/g)) {
+        if (!Object.prototype.hasOwnProperty.call(exemplos,encontrado[1])) {
+          throw new Error("Variável não permitida: "+encontrado[1]);
+        }
+      }
+      const residual=texto.replace(/\{(nome_aluno|nome_curso|data_vencimento|nome_grupo|nome_turma)\}/g,"");
+      if (residual.includes("{") || residual.includes("}")) {
+        throw new Error("Marcador de variável inválido ou incompleto");
+      }
+      texto=texto.replace(/\{(nome_aluno|nome_curso|data_vencimento|nome_grupo|nome_turma)\}/g,
+        (_,nome)=>exemplos[nome]);
+      this.previa=texto;
+      this.status="Prévia local gerada com dados de exemplo. Nenhuma mensagem enviada.";
       return true;
-    } catch (_) { this.status="Erro na prévia ou variável inválida.";return false; }
+    } catch (erro) {
+      this.previa="";
+      const mensagem=String(erro?.message||"Falha ao preparar a prévia.");
+      this.status=mensagem.slice(0,140);
+      return false;
+    }
   },
 
   async salvar(d) {
@@ -150,19 +208,42 @@ export default {
     try { valor=this.validar(d); } catch (e) { this.status=e.message; return false; }
     const token=PainelSeguro.accessToken,geracao=this.geracao;
     this.carregando=true;
+    let etapa="GRAVACAO";
+    let salvoConfirmado=false;
     try {
-      const salvo=await Q_Config_Salvar.run({
+      const resposta=await Q_Config_Salvar.run({
         accessToken:token,botId:valor.botId,tipo:valor.tipo,
         mensagem:valor.mensagem,antecedencia:valor.dias
       });
       if (this.geracao!==geracao || !this.autorizado() || token!==PainelSeguro.accessToken) return false;
-      if (!salvo || salvo.tipo_notificacao!==valor.tipo) throw new Error("Resultado inesperado");
-      const lista=await Q_Config_Listar.run({accessToken:token,botId:valor.botId});
+      etapa="RESPOSTA_GRAVACAO";
+      const salvo=this.respostaRpc(resposta);
+      if (!salvo || Array.isArray(salvo) || typeof salvo!=="object" ||
+          salvo.tipo_notificacao!==valor.tipo || !salvo.id) throw new Error("FORMATO_SALVAR");
+      salvoConfirmado=true;
+      etapa="RECARREGAR_MODELOS";
+      const respostaLista=await Q_Config_Listar.run({accessToken:token,botId:valor.botId});
       if (this.geracao!==geracao || !this.autorizado() || token!==PainelSeguro.accessToken) return false;
-      this.botId=valor.botId;this.modelos=Array.isArray(lista)?lista:[];
+      etapa="RESPOSTA_LISTAGEM";
+      const lista=this.respostaRpc(respostaLista);
+      if (!Array.isArray(lista)) throw new Error("FORMATO_LISTAR");
+      this.botId=valor.botId;this.modelos=lista;
       this.status=salvo.ativo ? "Modelo atualizado. Alterações aplicáveis a notificações futuras." : "Modelo salvo inativo; ativação exclusiva do administrador.";
       return true;
-    } catch (_) { this.status="Erro ao salvar modelo. Consulte o Debug.";return false; }
+    } catch (erro) {
+      const codigo=this.codigoErroRpc(erro);
+      // Mensagens de rede/execucao são classificadas sem expor payload ou JWT.
+      const texto=String(erro?.message||"");
+      const categoria=/\b(401|403|42501|unauthorized|forbidden|permission denied)\b/i.test(texto)?"PERMISSAO":
+        /\b(400|404|PGRST|function not found|could not find)\b/i.test(texto)?"REQUISICAO":
+        /\b(timeout|timed out|network|fetch failed|ECONN)\b/i.test(texto)?"CONEXAO":
+        /^FORMATO_/.test(texto)?texto:"FALHA_APP";
+      this.status=(salvoConfirmado?
+        "A gravação respondeu com sucesso, mas a atualização da lista falhou. Não repita o salvamento sem consultar o registro. ":
+        "Salvamento não confirmado. ")+
+        "Etapa: "+etapa+"; diagnóstico: "+categoria+"; código: "+codigo+".";
+      return false;
+    }
     finally { if(this.geracao===geracao)this.carregando=false; }
   },
 
@@ -172,31 +253,55 @@ export default {
     if (!modelo?.id) {this.historico=[];this.status="Salve o modelo antes de consultar seu histórico.";return false;}
     const token=PainelSeguro.accessToken,geracao=this.geracao;
     try {
-      const dados=await Q_Config_Historico.run({accessToken:token,configId:modelo.id});
+      const resposta=await Q_Config_Historico.run({accessToken:token,configId:modelo.id});
       if (this.geracao!==geracao || !this.autorizado() || token!==PainelSeguro.accessToken) return false;
-      this.historico=Array.isArray(dados)?dados:[];
-      this.status="Histórico consultado.";return true;
-    } catch (_) {this.status="Erro ao consultar histórico.";return false;}
+      const dados=this.respostaRpc(resposta);
+      if (!Array.isArray(dados)) throw new Error("FORMATO_HISTORICO");
+      this.historico=dados;
+      this.status="Histórico carregado.";return true;
+    } catch (erro) {
+      this.status="Não foi possível consultar o histórico (código "+this.codigoErroRpc(erro)+").";
+      return false;
+    }
   },
 
   async alterarAtivo(d) {
     if (!this.autorizado() || PainelSeguro.perfil!=="administrador") {
-      this.status="Somente administrador pode ativar modelos.";return false;
+      this.status="Apenas administradores podem ativar modelos.";return false;
     }
     const modelo=this.modelos.find(x=>x.bot_id===d?.botId && x.tipo_notificacao===d?.tipo);
     if (!modelo?.id) {this.status="Salve o modelo antes de ativá-lo.";return false;}
     const token=PainelSeguro.accessToken,geracao=this.geracao;
     this.carregando=true;
+    let etapa="ALTERACAO";
+    let mutacaoConfirmada=false;
     try {
-      const alterado=await Q_Config_Ativar.run({accessToken:token,configId:modelo.id,ativo:!modelo.ativo});
+      const resposta=await Q_Config_Ativar.run({accessToken:token,configId:modelo.id,ativo:!modelo.ativo});
       if (this.geracao!==geracao || !this.autorizado() || token!==PainelSeguro.accessToken) return false;
-      if (!alterado || alterado.ativo===modelo.ativo) throw new Error("Ativação não confirmada");
-      const lista=await Q_Config_Listar.run({accessToken:token,botId:modelo.bot_id});
+      etapa="RESPOSTA_ALTERACAO";
+      const alterado=this.respostaRpc(resposta);
+      if (!alterado || typeof alterado!=="object" || Array.isArray(alterado) ||
+          alterado.id!==modelo.id || alterado.ativo===modelo.ativo) throw new Error("FORMATO_ATIVACAO");
+      mutacaoConfirmada=true;
+      etapa="RECARREGAR_MODELOS";
+      const respostaLista=await Q_Config_Listar.run({accessToken:token,botId:modelo.bot_id});
       if (this.geracao!==geracao || !this.autorizado() || token!==PainelSeguro.accessToken) return false;
-      this.modelos=Array.isArray(lista)?lista:[];
+      etapa="RESPOSTA_LISTAGEM";
+      const lista=this.respostaRpc(respostaLista);
+      if (!Array.isArray(lista)) throw new Error("FORMATO_LISTAR");
+      this.modelos=lista;
       this.status=alterado.ativo ? "Modelo ativado para notificações futuras." : "Modelo desativado; gerador usará o texto padrão.";
       return true;
-    } catch (_) {this.status="Falha na alteração do estado do modelo.";return false;}
+    } catch (erro) {
+      const codigo=this.codigoErroRpc(erro);
+      const mensagem=String(erro?.message||"");
+      const categoria=/\b(401|403|42501|unauthorized|forbidden|permission denied)\b/i.test(mensagem)?"PERMISSAO":
+        /\b(400|404|PGRST|could not find)\b/i.test(mensagem)?"REQUISICAO":
+        /^FORMATO_/.test(mensagem)?mensagem:"FALHA_APP";
+      this.status=(mutacaoConfirmada?"A alteração pode ter sido aplicada; confira o estado antes de repetir. ":"Alteração não confirmada. ")+
+        "Etapa: "+etapa+"; diagnóstico: "+categoria+"; código: "+codigo+".";
+      return false;
+    }
     finally { if(this.geracao===geracao)this.carregando=false; }
   },
 
@@ -230,7 +335,7 @@ export default {
         habilitado_operacao:b.habilitado_operacao===true,
         telefone:b.telefone?String(b.telefone).replace(/.(?=.{4})/g,"•"):"Não configurado"
       }));
-      this.status="Bots consultados. Nenhuma conexão foi alterada.";
+      this.status="Consulta de bots concluída. Nenhuma conexão foi alterada.";
       if (this.bots.length) await this.carregarDetalhesBot(this.botId || this.bots[0].id);
       // Solicitações pertencem ao acompanhamento, não à conexão WhatsApp.
       await this.carregarReinicios();
@@ -535,6 +640,7 @@ export default {
   cursoConteudo: {curso_id:null,modulos:[],materiais:[]},
   cursoConteudoMensagem: '',
   cursoConteudoSituacao: '',
+  cursoConteudoRequisicao: 0,
   ultimoCursoId: null,
   cursoResultado: null,
 
@@ -704,21 +810,43 @@ async requisicaoConteudoCurso(rota, corpo, token) {
   },
 
   async carregarConteudoCurso(cursoId) {
-    if(!this.autorizado()||!cursoId)return false;
+    if(!this.autorizado()||!cursoId){
+      this.cursoConteudoSituacao="erro";
+      this.cursoConteudoMensagem="Sessão não autorizada ou curso não identificado.";
+      return false;
+    }
+    if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(String(cursoId))){
+      this.cursoConteudoSituacao="erro";
+      this.cursoConteudoMensagem="Identificador do curso inválido.";
+      return false;
+    }
     const token=PainelSeguro.accessToken,geracao=this.geracao;
+    const requisicao=++this.cursoConteudoRequisicao;
+    this.cursoConteudo={curso_id:null,modulos:[],materiais:[],midias:[],turmas:[]};
     this.cursoConteudoMensagem="Carregando programa do curso...";
+    this.cursoConteudoSituacao="processando";
     try {
-      const result=await this.requisicaoConteudoCurso("crm_curso_conteudo_mvp",{p_curso_id:cursoId},token);
-      if(this.geracao!==geracao||token!==PainelSeguro.accessToken||!this.autorizado())return false;
+      // A action Q_Curso_Conteudo omitia p_curso_id e retornava PGRST202.
+      // Reutilizar a chamada REST explícita já usada nas gravações do curso.
+      // Nunca registrar JWT nem headers de autenticação no console.
+      const result=await this.requisicaoConteudoCurso(
+        "crm_curso_conteudo_mvp",{p_curso_id:String(cursoId)},token
+      );
+      if(this.geracao!==geracao||this.cursoConteudoRequisicao!==requisicao||
+         token!==PainelSeguro.accessToken||!this.autorizado())return false;
       if(!result||typeof result!=="object"||!Array.isArray(result.modulos)||!Array.isArray(result.materiais))
         throw new Error("Formato inválido");
+      if(String(result.curso_id||"")!==String(cursoId))throw new Error("Conteúdo de outro curso");
       this.cursoConteudo=result;
       this.cursoConteudoMensagem="Programa carregado.";
+      this.cursoConteudoSituacao="sucesso";
       return true;
     }catch(e){
-      if(this.geracao===geracao){
+      if(this.geracao===geracao&&this.cursoConteudoRequisicao===requisicao){
         const code=String(e?.code||"ERRO").replace(/[^A-Za-z0-9_-]/g,"").slice(0,25);
         this.cursoConteudoMensagem="Não foi possível carregar o conteúdo ("+code+").";
+        this.cursoConteudoSituacao="erro";
+        console.warn("[MAGIKA] Falha na leitura de conteúdo do curso; código:",code);
       }
       return false;
     }

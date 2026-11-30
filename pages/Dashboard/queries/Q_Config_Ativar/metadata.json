@@ -11,7 +11,7 @@
           "value": "application/json"
         }
       ],
-      "body": "{{JSON.stringify({p_configuracao_id:this.params.configId,p_ativo:this.params.ativo})}}\n",
+      "body": "{\n  \"p_configuracao_id\": \"{{this.params.configId}}\",\n  \"p_ativo\": {{Boolean(this.params.ativo)}}\n}",
       "bodyFormData": [],
       "encodeParamsToggle": true,
       "formData": {

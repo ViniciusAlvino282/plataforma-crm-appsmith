@@ -3,11 +3,13 @@ export default {
   expiresAt: 0,
   perfil: null,
   snapshot: null,
-  mensagem: "Entre com sua conta Supabase para carregar os dados do Dashboard.",
+  mensagem: "Entre com sua conta Supabase para carregar os dados do painel.",
   carregando: false,
   restaurando: false,
   inicializado: false,
   geracao: 0,
+  // Identifica exclusivamente logins interativos; refresh de sessao nao redefine a pagina.
+  loginRevision: null,
   timerExpiracao: null,
   // Renovação persistida por até 8 horas após login explícito; não guardar senha.
   chaveSessao: "magika_dashboard_refresh_v1",
@@ -163,7 +165,7 @@ export default {
       return null;
     }
     this.programarRenovacao(geracao);
-    this.mensagem = "Dashboard autenticado: " + dados.perfil + ".";
+    this.mensagem = "Painel autenticado: " + dados.perfil + ".";
     return {perfil: dados.perfil};
   },
 
@@ -198,7 +200,7 @@ export default {
       const item = this.persistida();
       if (!item) {
         await this.descartarPersistencia();
-        this.mensagem = "Entre com sua conta Supabase para carregar o Dashboard.";
+        this.mensagem = "Entre com sua conta Supabase para carregar o painel.";
         return null;
       }
       const geracao = this.geracao;
@@ -217,18 +219,31 @@ export default {
     const geracao = this.geracao;
     this.mensagem = "Autenticando...";
     this.carregando = true;
+    let etapa = "AUTENTICACAO";
     try {
       const resposta = await Q_Painel_Login.run({email, password: senha});
       if (this.geracao !== geracao) return null;
+      etapa = "CARREGAMENTO_PERFIL";
       const result = await this.aceitarSessao(
         resposta, geracao, Date.now() + this.duracaoPersistidaMs
       );
+      if (result && this.geracao === geracao) this.loginRevision = Date.now();
       return result;
-    } catch (_) {
+    } catch (erro) {
       if (this.geracao === geracao) {
+        const codigo = String(
+          erro?.code || erro?.responseJSON?.code || erro?.responseMeta?.statusCode ||
+          erro?.response?.status || erro?.status || "INDEFINIDO"
+        ).replace(/[^A-Za-z0-9_-]/g, "").slice(0,28) || "INDEFINIDO";
+        const mensagem = String(erro?.message || "");
+        const categoria = /invalid.login.credentials|invalid_grant|invalid credentials/i.test(mensagem) ? "CREDENCIAIS" :
+          /too.many.requests|rate.limit/i.test(mensagem) ? "LIMITE_TENTATIVAS" :
+          /token.inválido|token inválido|perfil, dados ou sessão inválidos/i.test(mensagem) ? "RESPOSTA_INVALIDA" :
+          "FALHA_REQUISICAO";
         this.limpar();
         await this.descartarPersistencia();
-        this.mensagem = "Não foi possível autenticar ou consultar o Dashboard.";
+        this.mensagem = "Falha no acesso. Etapa: " + etapa + "; tipo: " + categoria +
+          "; código: " + codigo + ". Nenhum dado de sessão foi mantido.";
       }
       return null;
     } finally {
