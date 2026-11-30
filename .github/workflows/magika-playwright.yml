@@ -2,6 +2,7 @@ name: MAGIKA CRM - Testes Playwright
 on:
   push:
     branches:
+      - master
       - feature/dashboard-rpc-seguro
       - fix/cursos-carregamento-rota-20261129
     paths:
