@@ -165,24 +165,39 @@ export default {
     return {botId:d.botId,tipo:d.tipo,mensagem,dias};
   },
 
-  async previsualizar(d) {
+  // A prévia é apenas uma representação local: não envia mensagem, não
+  // modifica banco e não substitui a validação da RPC no salvamento.
+  // As variáveis e regras espelham magika_private.crm_validar_modelo_mensagem.
+  previsualizar(d) {
     if (!this.autorizado()) return false;
-    let valor;
-    try { valor=this.validar(d); } catch (e) { this.status=e.message; return false; }
-    const token=PainelSeguro.accessToken,geracao=this.geracao;
     try {
-      const retorno=await Q_Config_Preview.run({
-        accessToken:token,mensagem:valor.mensagem,
-        variaveis:{nome_aluno:"Aluno de exemplo",nome_curso:"Curso de exemplo",
-          nome_grupo:"Grupo de exemplo",nome_turma:"Turma de exemplo",data_vencimento:"30/11/2026"}
-      });
-      if (this.geracao!==geracao || !this.autorizado() || token!==PainelSeguro.accessToken) return false;
-      const previa=this.textoPreviaRpc(retorno);
-      this.previa=previa;this.status="Prévia gerada. Nenhuma mensagem enviada.";
+      const valor=this.validar(d);
+      const exemplos={
+        nome_aluno:"Aluno de exemplo",
+        nome_curso:"Curso de exemplo",
+        data_vencimento:"30/11/2026",
+        nome_grupo:"Grupo de exemplo",
+        nome_turma:"Turma de exemplo"
+      };
+      let texto=valor.mensagem;
+      for (const encontrado of texto.matchAll(/\{([^{}]+)\}/g)) {
+        if (!Object.prototype.hasOwnProperty.call(exemplos,encontrado[1])) {
+          throw new Error("Variável não permitida: "+encontrado[1]);
+        }
+      }
+      const residual=texto.replace(/\{(nome_aluno|nome_curso|data_vencimento|nome_grupo|nome_turma)\}/g,"");
+      if (residual.includes("{") || residual.includes("}")) {
+        throw new Error("Marcador de variável inválido ou incompleto");
+      }
+      texto=texto.replace(/\{(nome_aluno|nome_curso|data_vencimento|nome_grupo|nome_turma)\}/g,
+        (_,nome)=>exemplos[nome]);
+      this.previa=texto;
+      this.status="Prévia local gerada com dados de exemplo. Nenhuma mensagem enviada.";
       return true;
     } catch (erro) {
       this.previa="";
-      this.status="Prévia não gerada (código "+this.codigoErroRpc(erro)+"). Nenhuma mensagem enviada.";
+      const mensagem=String(erro?.message||"Falha ao preparar a prévia.");
+      this.status=mensagem.slice(0,140);
       return false;
     }
   },
