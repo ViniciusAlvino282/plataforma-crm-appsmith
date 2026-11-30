@@ -367,7 +367,7 @@ test('Navegação F5: restaura somente o ID do curso, aba e módulos, sem creden
 });
 
 
-test('Restauracao F5: rota chega depois do perfil sem perder tentativa de retorno',()=>{
+test('Restauracao F5: rota chega depois do perfil sem perder tentativa de retorno',async()=>{
  for(const d of ['srcDoc','uncompiledSrcDoc']){
   const js=widget[d].js;
   assert.doesNotMatch(js,/if\(!route\|\|!pages\[route\.page\]\)\{magikaRouteRestored=true;return\}/);
@@ -379,19 +379,21 @@ test('Restauracao F5: rota chega depois do perfil sem perder tentativa de retorn
   const run=new Function('page','saved','state','window','arr','coursePanel',
    'let magikaRouteRestored=state.restored,magikaRouteLoadRequested=state.loadRequested;'+
    "let current='overview',courseEditorOpen=false,courseDraft=null,courseDirty=false,"+
-   "courseManagerTab='gerais',courseExpandedModules=[];const pages={overview:{},courses:{}};"+
+   "courseManagerTab='gerais',courseExpandedModules=[],courseItemEditingId='',courseContentType='',courseItemModulePreset='',courseItemEditorOpen=false;const pages={overview:{},courses:{}};"+
    "function magikaReadRoute(m){return m.magikaSavedRoute||null}"+
-   fn.slice(fn.indexOf('function magikaResumeRoute(model){'))+
-   'magikaResumeRoute({magikaSavedRoute:saved});'+
-   'return {restored:magikaRouteRestored,loadRequested:magikaRouteLoadRequested,current,courseEditorOpen,courseDraft,courseManagerTab}');
-  const win={appsmith:{updateModel:()=>Promise.resolve(),triggerEvent:()=>{}}};
+   fn.slice(fn.indexOf('async function magikaResumeRoute(model){'))+
+   'return magikaResumeRoute({magikaSavedRoute:saved}).then(()=>'+
+   'return {restored:magikaRouteRestored,loadRequested:magikaRouteLoadRequested,current,courseEditorOpen,courseDraft,courseManagerTab}));');
+  const calls=[];
+  const win={appsmith:{updateModel:async({courseId})=>{await Promise.resolve();calls.push(courseId);},triggerEvent:name=>calls.push(name)}};
   const coursePanel={perfil:'operador',lista:[{id:'id-1',nome:'Curso da sessão',formato:'turma'}]};
-  const initial=run('overview',null,state,win,x=>Array.isArray(x)?x:[],coursePanel);
+  const initial=await run('overview',null,state,win,x=>Array.isArray(x)?x:[],coursePanel);
   assert.equal(initial.restored,false);
-  const loaded=run('overview',{page:'courses',courseId:'id-1',tab:'programa'},state,win,x=>Array.isArray(x)?x:[],coursePanel);
+  const loaded=await run('overview',{page:'courses',courseId:'id-1',tab:'programa'},state,win,x=>Array.isArray(x)?x:[],coursePanel);
   assert.equal(loaded.restored,true);
   assert.equal(loaded.current,'courses');
   assert.equal(loaded.courseEditorOpen,true);
   assert.equal(loaded.courseDraft.nome,'Curso da sessão');
+  assert.deepEqual(calls,['id-1','onCursoConteudo']);
  }
 });
