@@ -1,0 +1,132 @@
+{
+  "gitSyncId": "6afa7f75524496b7e04efa68_befc13a0-315a-4bcf-997b-50f83b630001",
+  "id": "Dashboard_ConfigPainel",
+  "unpublishedCollection": {
+    "name": "ConfigPainel",
+    "pageId": "Dashboard",
+    "pluginId": "js-plugin",
+    "pluginType": "JS",
+    "variables": [
+      {
+        "name": "bots",
+        "value": "[]"
+      },
+      {
+        "name": "modelos",
+        "value": "[]"
+      },
+      {
+        "name": "botId",
+        "value": "\"\""
+      },
+      {
+        "name": "status",
+        "value": "\"\""
+      },
+      {
+        "name": "previa",
+        "value": "\"\""
+      },
+      {
+        "name": "historico",
+        "value": "[]"
+      },
+      {
+        "name": "carregando",
+        "value": "false"
+      },
+      {
+        "name": "geracao",
+        "value": "0"
+      },
+      {
+        "name": "gerais",
+        "value": "null"
+      },
+      {
+        "name": "auditoriaConfig",
+        "value": "[]"
+      },
+      {
+        "name": "carregamentoGeral",
+        "value": "\"\""
+      },
+      {
+        "name": "carregamentoAuditoria",
+        "value": "\"\""
+      },
+      {
+        "name": "botParametros",
+        "value": "null"
+      },
+      {
+        "name": "botSessoes",
+        "value": "[]"
+      },
+      {
+        "name": "botStatus",
+        "value": "\"\""
+      },
+      {
+        "name": "preferencias",
+        "value": "null"
+      },
+      {
+        "name": "usuarios",
+        "value": "[]"
+      },
+      {
+        "name": "solicitacoesReinicio",
+        "value": "[]"
+      },
+      {
+        "name": "statusSeguranca",
+        "value": "\"\""
+      },
+      {
+        "name": "statusReinicio",
+        "value": "\"\""
+      },
+      {
+        "name": "minhasSessoes",
+        "value": "[]"
+      },
+      {
+        "name": "cursosGerenciaveis",
+        "value": "[]"
+      },
+      {
+        "name": "cursoMensagem",
+        "value": "\"\""
+      },
+      {
+        "name": "cursoCarregando",
+        "value": "false"
+      },
+      {
+        "name": "cursoConteudo",
+        "value": "{\n  curso_id: null,\n  modulos: [],\n  materiais: []\n}"
+      },
+      {
+        "name": "cursoConteudoMensagem",
+        "value": "''"
+      },
+      {
+        "name": "cursoConteudoSituacao",
+        "value": "''"
+      },
+      {
+        "name": "cursoConteudoRequisicao",
+        "value": "0"
+      },
+      {
+        "name": "ultimoCursoId",
+        "value": "null"
+      },
+      {
+        "name": "cursoResultado",
+        "value": "null"
+      }
+    ]
+  }
+}

@@ -1,3 +1,0 @@
-select *
-from public.vw_pagamentos_pendentes
-order by registrado_em desc;

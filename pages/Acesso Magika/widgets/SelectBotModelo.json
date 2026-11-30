@@ -1,0 +1,63 @@
+{
+  "animateLoading": true,
+  "borderRadius": "0.5rem",
+  "bottomRow": 191,
+  "dynamicBindingPathList": [
+    {
+      "key": "isVisible"
+    },
+    {
+      "key": "sourceData"
+    },
+    {
+      "key": "defaultOptionValue"
+    }
+  ],
+  "dynamicHeight": "FIXED",
+  "dynamicTriggerPathList": [
+    {
+      "key": "onOptionChange"
+    }
+  ],
+  "fontFamily": "{{appsmith.theme.fontFamily.appFont}}",
+  "isLoading": false,
+  "isVisible": "{{AuthMagika.operadorOuAdmin()}}",
+  "key": "msgbot0003",
+  "leftColumn": 10,
+  "maxDynamicHeight": 9000,
+  "minDynamicHeight": 4,
+  "mobileBottomRow": 191,
+  "mobileLeftColumn": 0,
+  "mobileRightColumn": 24,
+  "mobileTopRow": 182,
+  "needsErrorInfo": false,
+  "originalBottomRow": 191,
+  "originalTopRow": 182,
+  "parentColumnSpace": 6.84375,
+  "parentId": "0",
+  "parentRowSpace": 10,
+  "renderMode": "CANVAS",
+  "responsiveBehavior": "fill",
+  "rightColumn": 54,
+  "topRow": 182,
+  "type": "SELECT_WIDGET",
+  "version": 1,
+  "widgetId": "msgbot0003",
+  "widgetName": "SelectBotModelo",
+  "minHeight": 4,
+  "label": "Bot",
+  "labelPosition": "Top",
+  "placeholderText": "Selecione",
+  "isRequired": true,
+  "isReadOnly": false,
+  "isDisabled": false,
+  "autoFocus": false,
+  "tooltip": "",
+  "textColor": "#26383A",
+  "labelTextColor": "#26383A",
+  "defaultOptionValue": "{{CentralMagika.botModeloId || (CentralMagika.bots[0] && CentralMagika.bots[0].id) || ''}}",
+  "sourceData": "{{CentralMagika.bots.map(b => ({label:b.nome, value:b.id}))}}",
+  "optionLabel": "label",
+  "optionValue": "value",
+  "onOptionChange": "{{CentralMagika.carregarModelos(SelectBotModelo.selectedOptionValue)}}"
+}

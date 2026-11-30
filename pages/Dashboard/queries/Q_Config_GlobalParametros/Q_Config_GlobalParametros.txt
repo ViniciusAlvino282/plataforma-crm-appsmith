@@ -1,0 +1,1 @@
+{"p_idioma":{{JSON.stringify(this.params.idioma)}},"p_fuso_horario":{{JSON.stringify(this.params.fuso)}}}

@@ -2,15 +2,26 @@ name: MAGIKA CRM - Testes Playwright
 on:
   push:
     branches:
+      - master
       - feature/dashboard-rpc-seguro
+      - fix/cursos-carregamento-rota-20261129
     paths:
       - ".github/workflows/magika-playwright.yml"
       - "tests/**"
       - "playwright.config.cjs"
+      - "pages/**"
+      - "database/migrations/**"
+  pull_request:
+    paths:
+      - ".github/workflows/magika-playwright.yml"
+      - "tests/**"
+      - "playwright.config.cjs"
+      - "pages/**"
+      - "database/migrations/**"
   workflow_dispatch:
     inputs:
       app_url:
-        description: "URL completa do Dashboard em homologacao no Appsmith (nao use o editor)"
+        description: "URL publicada do Magika CRM na branch sob teste (não use o editor)"
         required: false
         type: string
       run_authenticated:
@@ -51,6 +62,23 @@ jobs:
           grep -Fq "PainelSeguro.snapshot" pages/Dashboard/widgets/Custom1.json
           echo "Dashboard usa o snapshot autenticado; consultas antigas ausentes."
 
+  paginacao-fixture:
+    name: Paginacao, pesquisa e detalhes com dados ficticios
+    needs: regressao-local
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Instalar Playwright isoladamente (sem alterar lockfile)
+        run: npm install --no-save --no-package-lock --ignore-scripts @playwright/test@1.65.1
+      - name: Instalar Chromium para os testes
+        run: npx playwright install --with-deps chromium
+      - name: Testar 25+ registros sem login nem dados reais
+        run: npx playwright test -c playwright.config.cjs tests/e2e/pagination-local.spec.cjs tests/e2e/module-lists.spec.cjs tests/e2e/full-width-responsive.spec.cjs tests/e2e/dashboard-relatorios.spec.cjs
+
   navegador:
     name: Homologacao browser (somente manual)
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.app_url != '' }}
@@ -73,10 +101,8 @@ jobs:
         shell: bash
         run: |
           node - <<'NODE'
-          const u = new URL(process.env.MAGIKA_E2E_URL || '');
-          if (u.protocol !== 'https:' || u.hostname !== 'vinicius-alvino.appsmith.com' || u.username || u.password || u.search || u.hash) {
-            throw new Error('Use somente URL HTTPS da instancia Appsmith aprovada, sem query, hash ou credenciais.');
-          }
+          const { validateMagikaAppsmithUrl } = require('./tests/e2e/appsmith-url.cjs');
+          validateMagikaAppsmithUrl(process.env.MAGIKA_E2E_URL || '');
           if (process.env.MAGIKA_E2E_AUTH === 'true') {
             const keys=['MAGIKA_ADMIN_EMAIL','MAGIKA_ADMIN_PASSWORD','MAGIKA_OPERATOR_EMAIL','MAGIKA_OPERATOR_PASSWORD'];
             if (keys.some(k => !process.env[k])) throw new Error('Faltam os quatro secrets MAGIKA_E2E_* para testes autenticados.');
@@ -87,8 +113,8 @@ jobs:
         run: npm install --no-save --no-package-lock --ignore-scripts @playwright/test@1.65.1
       - name: Instalar navegador
         run: npx playwright install --with-deps chromium
-      - name: Testar Dashboard no Appsmith
-        run: npx playwright test -c playwright.config.cjs
+      - name: Homologar versão publicada, login e cinco módulos em desktop e mobile
+        run: npx playwright test -c playwright.config.cjs tests/e2e/appsmith-integrated.spec.cjs tests/e2e/rpc-profiles.spec.cjs
       - name: Enviar relatorio apenas textual (sem capturas de alunos ou tokens)
         if: always()
         uses: actions/upload-artifact@v4

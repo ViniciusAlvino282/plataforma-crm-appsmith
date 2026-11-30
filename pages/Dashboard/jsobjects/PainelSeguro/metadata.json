@@ -1,0 +1,64 @@
+{
+  "gitSyncId": "6afa7f75524496b7e04efa68_12480a91-d2e9-4671-9c17-749ead174199",
+  "id": "Dashboard_PainelSeguro",
+  "unpublishedCollection": {
+    "name": "PainelSeguro",
+    "pageId": "Dashboard",
+    "pluginId": "js-plugin",
+    "pluginType": "JS",
+    "variables": [
+      {
+        "name": "accessToken",
+        "value": "null"
+      },
+      {
+        "name": "expiresAt",
+        "value": "0"
+      },
+      {
+        "name": "perfil",
+        "value": "null"
+      },
+      {
+        "name": "snapshot",
+        "value": "null"
+      },
+      {
+        "name": "mensagem",
+        "value": "\"Entre com sua conta Supabase para carregar os dados do painel.\""
+      },
+      {
+        "name": "carregando",
+        "value": "false"
+      },
+      {
+        "name": "restaurando",
+        "value": "false"
+      },
+      {
+        "name": "inicializado",
+        "value": "false"
+      },
+      {
+        "name": "geracao",
+        "value": "0"
+      },
+      {
+        "name": "loginRevision",
+        "value": "null"
+      },
+      {
+        "name": "timerExpiracao",
+        "value": "null"
+      },
+      {
+        "name": "chaveSessao",
+        "value": "\"magika_dashboard_refresh_v1\""
+      },
+      {
+        "name": "duracaoPersistidaMs",
+        "value": "8 * 60 * 60 * 1000"
+      }
+    ]
+  }
+}

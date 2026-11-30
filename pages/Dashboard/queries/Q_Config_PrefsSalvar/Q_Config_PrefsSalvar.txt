@@ -1,0 +1,1 @@
+{"p_tema":{{JSON.stringify(this.params.tema)}},"p_tamanho_fonte":{{JSON.stringify(this.params.fonte)}}}

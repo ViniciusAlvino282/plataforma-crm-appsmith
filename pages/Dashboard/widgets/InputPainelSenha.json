@@ -1,0 +1,61 @@
+{
+  "animateLoading": true,
+  "borderRadius": "0.65rem",
+  "bottomRow": 29,
+  "dynamicBindingPathList": [
+    {
+      "key": "isVisible"
+    },
+    {
+      "key": "isDisabled"
+    }
+  ],
+  "dynamicHeight": "FIXED",
+  "dynamicTriggerPathList": [
+    {
+      "key": "onSubmit"
+    }
+  ],
+  "fontFamily": "{{appsmith.theme.fontFamily.appFont}}",
+  "isLoading": false,
+  "isVisible": "{{PainelSeguro.inicializado && !PainelSeguro.restaurando && !PainelSeguro.autenticado()}}",
+  "key": "ms6pass13",
+  "leftColumn": 17,
+  "maxDynamicHeight": 9000,
+  "minDynamicHeight": 4,
+  "mobileBottomRow": 29,
+  "mobileLeftColumn": 0,
+  "mobileRightColumn": 24,
+  "mobileTopRow": 22,
+  "needsErrorInfo": false,
+  "originalBottomRow": 29,
+  "originalTopRow": 22,
+  "parentColumnSpace": 6.84375,
+  "parentId": "0",
+  "parentRowSpace": 10,
+  "renderMode": "CANVAS",
+  "responsiveBehavior": "fill",
+  "rightColumn": 47,
+  "topRow": 22,
+  "type": "INPUT_WIDGET_V2",
+  "version": 1,
+  "widgetId": "ms6pass13",
+  "widgetName": "InputPainelSenha",
+  "minHeight": 4,
+  "label": "Senha",
+  "labelPosition": "Top",
+  "inputType": "PASSWORD",
+  "placeholderText": "Digite sua senha",
+  "defaultText": "",
+  "isRequired": true,
+  "isReadOnly": false,
+  "isDisabled": "{{PainelSeguro.carregando}}",
+  "autoFocus": false,
+  "errorMessage": "Informe sua senha",
+  "tooltip": "",
+  "textColor": "#26383A",
+  "labelTextColor": "#26383A",
+  "fontSize": "1.1rem",
+  "labelTextSize": "1.1rem",
+  "onSubmit": "{{(async () => {\n  if (PainelSeguro.carregando || !PainelSeguro.inicializado ||\n      PainelSeguro.restaurando || PainelSeguro.autenticado() ||\n      !InputPainelEmail.isValid || !InputPainelSenha.text) return;\n  const result = await PainelSeguro.entrar(InputPainelEmail.text.trim(), InputPainelSenha.text);\n  await resetWidget(\"InputPainelSenha\", true);\n  if (!result) showAlert(\"Não foi possível entrar. Confira a orientação abaixo do formulário.\", \"warning\");\n})()}}"
+}

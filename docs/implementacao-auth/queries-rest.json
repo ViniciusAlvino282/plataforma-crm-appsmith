@@ -1,0 +1,60 @@
+{
+  "Q_Auth_Login": {
+    "method": "POST",
+    "url": "https://<SUPABASE_PROJECT_REF>.supabase.co/auth/v1/token?grant_type=password",
+    "headers": {
+      "apikey": "<SUPABASE_PUBLISHABLE_KEY>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "email": "{{this.params.email}}",
+      "password": "{{this.params.password}}"
+    },
+    "notes": "Não salvar senha, access_token ou refresh_token no storeValue; somente HTTPS. Autenticação Supabase Auth individual."
+  },
+  "Q_CRM_Perfil": {
+    "method": "POST",
+    "url": "https://<SUPABASE_PROJECT_REF>.supabase.co/rest/v1/rpc/crm_consultar_meu_perfil",
+    "headers": {
+      "apikey": "<SUPABASE_PUBLISHABLE_KEY>",
+      "Authorization": "Bearer {{AuthMagika.accessToken}}",
+      "Content-Type": "application/json"
+    },
+    "body": {},
+    "notes": "Exige JWT individual. Resposta é uma string JSON: administrador ou operador."
+  },
+  "Q_CRM_Configuracoes": {
+    "method": "POST",
+    "url": "https://<SUPABASE_PROJECT_REF>.supabase.co/rest/v1/rpc/crm_consultar_configuracoes_sistema",
+    "headers": {
+      "apikey": "<SUPABASE_PUBLISHABLE_KEY>",
+      "Authorization": "Bearer {{AuthMagika.accessToken}}",
+      "Content-Type": "application/json"
+    },
+    "body": {}
+  },
+  "Q_CRM_Bots": {
+    "method": "POST",
+    "url": "https://<SUPABASE_PROJECT_REF>.supabase.co/rest/v1/rpc/crm_listar_bots",
+    "headers": {
+      "apikey": "<SUPABASE_PUBLISHABLE_KEY>",
+      "Authorization": "Bearer {{AuthMagika.accessToken}}",
+      "Content-Type": "application/json"
+    },
+    "body": {}
+  },
+  "Q_CRM_EditarSistema": {
+    "method": "POST",
+    "url": "https://<SUPABASE_PROJECT_REF>.supabase.co/rest/v1/rpc/crm_atualizar_configuracoes_sistema",
+    "headers": {
+      "apikey": "<SUPABASE_PUBLISHABLE_KEY>",
+      "Authorization": "Bearer {{AuthMagika.accessToken}}",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "p_nome": "{{this.params.nome}}",
+      "p_tema": "{{this.params.tema}}"
+    },
+    "notes": "Apenas administrador. Esconder edição para operador, mas deixar backend bloquear."
+  }
+}

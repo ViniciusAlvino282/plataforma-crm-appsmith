@@ -1,0 +1,56 @@
+{
+  "gitSyncId": "6b08f42f5f8a097fcfb1749c_d240831b-748e-4562-934f-78c3a294f70a",
+  "id": "Acesso Magika_CentralMagika",
+  "unpublishedCollection": {
+    "name": "CentralMagika",
+    "pageId": "Acesso Magika",
+    "pluginId": "js-plugin",
+    "pluginType": "JS",
+    "variables": [
+      {
+        "name": "configuracoes",
+        "value": "null"
+      },
+      {
+        "name": "bots",
+        "value": "[]"
+      },
+      {
+        "name": "auditoria",
+        "value": "[]"
+      },
+      {
+        "name": "status",
+        "value": "\"\""
+      },
+      {
+        "name": "carregando",
+        "value": "false"
+      },
+      {
+        "name": "botModeloId",
+        "value": "''"
+      },
+      {
+        "name": "modelos",
+        "value": "[]"
+      },
+      {
+        "name": "previaMensagem",
+        "value": "''"
+      },
+      {
+        "name": "historicoModelos",
+        "value": "[]"
+      },
+      {
+        "name": "modeloStatus",
+        "value": "''"
+      },
+      {
+        "name": "carregandoModelo",
+        "value": "false"
+      }
+    ]
+  }
+}

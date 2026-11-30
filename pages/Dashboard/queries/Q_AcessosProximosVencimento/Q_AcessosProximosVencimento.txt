@@ -1,3 +1,0 @@
-select *
-from public.vw_acessos_proximos_vencimento
-order by termina_em;

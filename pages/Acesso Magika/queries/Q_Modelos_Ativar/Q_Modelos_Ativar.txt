@@ -1,0 +1,1 @@
+{{JSON.stringify({p_configuracao_id:this.params.configId,p_ativo:this.params.ativo})}}

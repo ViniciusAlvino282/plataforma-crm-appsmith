@@ -1,0 +1,1 @@
+{{JSON.stringify({p_mensagem:this.params.mensagem,p_variaveis:this.params.variaveis||{}})}}

@@ -1,0 +1,50 @@
+{
+  "animateLoading": true,
+  "borderRadius": "{{appsmith.theme.borderRadius.appBorderRadius}}",
+  "bottomRow": 310,
+  "dynamicBindingPathList": [
+    {
+      "key": "text"
+    },
+    {
+      "key": "isVisible"
+    }
+  ],
+  "dynamicHeight": "FIXED",
+  "dynamicTriggerPathList": [
+    {
+      "key": "onClick"
+    }
+  ],
+  "fontFamily": "{{appsmith.theme.fontFamily.appFont}}",
+  "isLoading": false,
+  "isVisible": "{{AuthMagika.administrador() && !!(CentralMagika.modeloSelecionado(SelectTipoModelo.selectedOptionValue) || {}).id}}",
+  "key": "msgactive13",
+  "leftColumn": 10,
+  "maxDynamicHeight": 9000,
+  "minDynamicHeight": 4,
+  "mobileBottomRow": 310,
+  "mobileLeftColumn": 0,
+  "mobileRightColumn": 24,
+  "mobileTopRow": 303,
+  "needsErrorInfo": false,
+  "originalBottomRow": 310,
+  "originalTopRow": 303,
+  "parentColumnSpace": 6.84375,
+  "parentId": "0",
+  "parentRowSpace": 10,
+  "renderMode": "CANVAS",
+  "responsiveBehavior": "fill",
+  "rightColumn": 54,
+  "topRow": 303,
+  "type": "BUTTON_WIDGET",
+  "version": 1,
+  "widgetId": "msgactive13",
+  "widgetName": "BtnModeloAtivar",
+  "minHeight": 4,
+  "text": "{{(CentralMagika.modeloSelecionado(SelectTipoModelo.selectedOptionValue) || {}).ativo ? 'Desativar modelo' : 'Ativar modelo (admin)'}}",
+  "buttonColor": "#24545A",
+  "buttonVariant": "PRIMARY",
+  "isDisabled": "{{CentralMagika.carregando}}",
+  "onClick": "{{CentralMagika.alterarAtivoModelo(SelectTipoModelo.selectedOptionValue)}}"
+}

@@ -1,0 +1,50 @@
+{
+  "animateLoading": true,
+  "borderRadius": "{{appsmith.theme.borderRadius.appBorderRadius}}",
+  "bottomRow": 47,
+  "dynamicBindingPathList": [
+    {
+      "key": "text"
+    },
+    {
+      "key": "isDisabled"
+    }
+  ],
+  "dynamicHeight": "FIXED",
+  "dynamicTriggerPathList": [
+    {
+      "key": "onClick"
+    }
+  ],
+  "fontFamily": "{{appsmith.theme.fontFamily.appFont}}",
+  "isLoading": false,
+  "isVisible": true,
+  "key": "mgb54a39f2",
+  "leftColumn": 10,
+  "maxDynamicHeight": 9000,
+  "minDynamicHeight": 4,
+  "mobileBottomRow": 47,
+  "mobileLeftColumn": 0,
+  "mobileRightColumn": 24,
+  "mobileTopRow": 40,
+  "needsErrorInfo": false,
+  "originalBottomRow": 47,
+  "originalTopRow": 40,
+  "parentColumnSpace": 6.84375,
+  "parentId": "0",
+  "parentRowSpace": 10,
+  "renderMode": "CANVAS",
+  "responsiveBehavior": "fill",
+  "rightColumn": 54,
+  "topRow": 40,
+  "type": "BUTTON_WIDGET",
+  "version": 1,
+  "widgetId": "mgb54a39f2",
+  "widgetName": "BtnEntrar",
+  "minHeight": 4,
+  "text": "{{AuthMagika.accessToken ? 'Sair' : 'Entrar'}}",
+  "buttonColor": "#24545A",
+  "buttonVariant": "PRIMARY",
+  "isDisabled": "{{AuthMagika.accessToken ? false : (!InputEmail.isValid || !InputSenha.text)}}",
+  "onClick": "{{(async () => {\n  if (AuthMagika.accessToken) {\n    const resultado = await AuthMagika.sair();\n    await resetWidget(\"InputSenha\", true);\n    showAlert(resultado.remoto ? \"Sessão encerrada.\" : \"Acesso local encerrado; logout remoto não confirmado.\",\n      resultado.remoto ? \"success\" : \"warning\");\n    return;\n  }\n  try {\n    CentralMagika.limpar();\n    const resultado = await AuthMagika.entrar(InputEmail.text, InputSenha.text);\n    await resetWidget(\"InputSenha\", true);\n    await CentralMagika.carregar();\n    showAlert(\"Login autorizado: \" + resultado.perfil, \"success\");\n  } catch (_) {\n    await resetWidget(\"InputSenha\", true);\n    showAlert(\"Não foi possível autenticar ou autorizar.\", \"error\");\n  }\n})()}}"
+}
