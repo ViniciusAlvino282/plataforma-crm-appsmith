@@ -113,7 +113,7 @@ jobs:
       - name: Instalar navegador
         run: npx playwright install --with-deps chromium
       - name: Homologar versão publicada, login e cinco módulos em desktop e mobile
-        run: npx playwright test -c playwright.config.cjs tests/e2e/appsmith-integrated.spec.cjs
+        run: npx playwright test -c playwright.config.cjs tests/e2e/appsmith-integrated.spec.cjs tests/e2e/rpc-profiles.spec.cjs
       - name: Enviar relatorio apenas textual (sem capturas de alunos ou tokens)
         if: always()
         uses: actions/upload-artifact@v4
