@@ -102,10 +102,15 @@ async function signIn(page,role){
   if(!email||!pass)throw new Error('Secrets da conta de homologação não disponíveis');
   await page.goto(site,{waitUntil:'domcontentloaded'});
   await ensureCrmLogin(page);
-  await page.locator('input[type="email"]').first().fill(email);
-  const password = page.locator('input[type="password"]').first();
-  await password.fill(pass);
+  const emailInput = page.locator('input[type="email"]:visible').first();
+  const password = page.locator('input[type="password"]:visible').first();
+  const submit = page.getByRole('button', { name: 'Entrar no Magika CRM', exact: true });
+  await emailInput.pressSequentially(email);
+  await emailInput.press('Tab');
+  await password.pressSequentially(pass);
+  await expect(submit, 'O Appsmith não habilitou o login após digitar as credenciais').toBeEnabled();
   await password.press('Enter');
+  await expect(password, 'O formulário permaneceu visível após enviar o login').toBeHidden();
   const frame=await widgetFrame(page);
   await expect(frame.locator('[data-page="students"]')).toHaveCount(1);
   return frame;
