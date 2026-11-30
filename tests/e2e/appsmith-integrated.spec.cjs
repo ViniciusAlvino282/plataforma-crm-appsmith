@@ -103,8 +103,9 @@ async function signIn(page,role){
   await page.goto(site,{waitUntil:'domcontentloaded'});
   await ensureCrmLogin(page);
   await page.locator('input[type="email"]').first().fill(email);
-  await page.locator('input[type="password"]').first().fill(pass);
-  await (await findLoginAction(page)).click();
+  const password = page.locator('input[type="password"]').first();
+  await password.fill(pass);
+  await password.press('Enter');
   const frame=await widgetFrame(page);
   await expect(frame.locator('[data-page="students"]')).toHaveCount(1);
   return frame;
