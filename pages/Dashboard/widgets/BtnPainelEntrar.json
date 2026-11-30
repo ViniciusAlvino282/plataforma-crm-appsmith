@@ -1,7 +1,7 @@
 {
   "animateLoading": true,
   "borderRadius": "0.65rem",
-  "bottomRow": 56,
+  "bottomRow": 82,
   "dynamicBindingPathList": [
     {
       "key": "isVisible"
@@ -26,29 +26,29 @@
   "leftColumn": 17,
   "maxDynamicHeight": 9000,
   "minDynamicHeight": 4,
-  "mobileBottomRow": 52,
+  "mobileBottomRow": 65,
   "mobileLeftColumn": 0,
   "mobileRightColumn": 24,
-  "mobileTopRow": 45,
+  "mobileTopRow": 57,
   "needsErrorInfo": false,
-  "originalBottomRow": 56,
-  "originalTopRow": 49,
+  "originalBottomRow": 82,
+  "originalTopRow": 73,
   "parentColumnSpace": 6.84375,
   "parentId": "0",
   "parentRowSpace": 10,
   "renderMode": "CANVAS",
   "responsiveBehavior": "fill",
   "rightColumn": 47,
-  "topRow": 49,
+  "topRow": 73,
   "type": "BUTTON_WIDGET",
   "version": 1,
   "widgetId": "ms6login14",
   "widgetName": "BtnPainelEntrar",
-  "minHeight": 4,
+  "minHeight": 7,
   "text": "{{PainelSeguro.carregando ? 'Acessando...' : 'Entrar no Magika CRM'}}",
   "buttonColor": "#24545A",
   "buttonVariant": "PRIMARY",
   "isDisabled": "{{PainelSeguro.carregando || !InputPainelEmail.isValid || !InputPainelSenha.text}}",
   "onClick": "{{(async () => { const result = await PainelSeguro.entrar(InputPainelEmail.text.trim(), InputPainelSenha.text); await resetWidget('InputPainelSenha', true); if (!result) showAlert('Não foi possível entrar. Confira a orientação abaixo do formulário.', 'warning'); })()}}",
-  "fontSize": "1.05rem"
+  "fontSize": "1.3rem"
 }
