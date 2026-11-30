@@ -135,7 +135,7 @@ test('Editor reage apenas ao resultado de sua própria tentativa',()=>{
  assert.match(js,/answer\.requestId===courseSaveRequestId/);
  assert.match(js,/courseSaveFeedback/);
  assert.match(js,/requestId:id/);
- assert.match(js,/Não recebemos confirmação do salvamento/);
+ assert.match(js,/O salvamento não foi confirmado/);
  assert.match(widget.onCursoSalvar,/ConfigPainel\.salvarCurso/);
 });
 
@@ -150,13 +150,12 @@ test('Consulta Appsmith envia JSON de curso como texto para adaptador REST',()=>
  assert.match(migration,/notify pgrst, 'reload schema'/);
 });
 
-test('Course API body uses REST this.params fields without double serializing',()=>{
+test('Course API body usa JSON simples sem serialização dupla',()=>{
  const q=JSON.parse(read('pages/Dashboard/queries/Q_Cursos_Salvar/metadata.json'));
  const body=q.unpublishedAction.actionConfiguration.body;
- assert.ok(body.includes('this.params.dados?.nome'));
- assert.ok(body.includes('"p_dados": {'));
+ assert.match(body,/JSON\.stringify\(\{p_dados:this\.params\.dados\}\)/);
  assert.ok(!body.includes('Q_Cursos_Salvar.params'));
- assert.ok(!body.includes('JSON.stringify'));
+ assert.ok(!body.includes('JSON.stringify(JSON.stringify'));
 });
 
 test('Controlador não chama mais a consulta REST com corpo corrompido',()=>{
@@ -374,7 +373,7 @@ test('Restauracao F5: rota chega depois do perfil sem perder tentativa de retorn
   assert.doesNotMatch(js,/if\(!route\|\|!pages\[route\.page\]\)\{magikaRouteRestored=true;return\}/);
   assert.match(js,/if\(!route\|\|!pages\[route\.page\]\)return;/);
   assert.match(js,/window\.appsmith\?\.model\?\.magikaSavedRoute/);
-  assert.match(js,/function magikaHistoryPush\(\)\{\n if\(magikaHistoryRestoring\)return;\n magikaSaveRoute\(\);/);
+  assert.match(js,/function magikaHistoryPush\(\)\{\n if\(magikaHistoryRestoring\)return;[\s\S]*?magikaRouteRestored=true;\n magikaSaveRoute\(\);/);
   const fn=js.slice(js.indexOf('function magikaReadRoute(model){'),js.indexOf('let magikaHistoryRestoring=',js.indexOf('function magikaReadRoute(model){')));
   const state={restored:false,loadRequested:false};
   const run=new Function('page','saved','state','window','arr','coursePanel',
