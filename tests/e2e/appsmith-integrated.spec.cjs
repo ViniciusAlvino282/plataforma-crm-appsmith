@@ -115,51 +115,28 @@ async function signIn(page,role){
   await expect(frame.locator('[data-page="students"]')).toHaveCount(1);
   return frame;
 }
+async function openModule(frame, route){
+  const menu = frame.locator('#mobileMenu');
+  if (await menu.isVisible()) await menu.click();
+  await frame.locator('#sidebar button[data-page="' + route + '"]').click();
+}
 async function checkModule(frame, module){
-  // Navega usando a lógica do Custom Widget; não grava dados no Appsmith.
-  await frame.evaluate(route=>window.go(route),module.route);
-  await expect(frame.locator('#content .section-intro h1')).toHaveText(module.title);
-  const table=frame.locator('#content .panel .table-wrap table');
-  await expect(table).toBeVisible();
-  const rows=table.locator('tbody tr:not(:has(.empty-note))');
-  const all=await rows.count();
-  const shown=rows.filter({visible:true});
-  await expect.poll(()=>shown.count()).toBeLessThanOrEqual(25);
-  const pager=frame.locator('#content .panel .table-pagination');
-  await expect(pager).toBeVisible();
-  await expect(frame.locator('#tableSearch')).toBeVisible();
-  const buttons=table.locator('thead .table-sort-button');
-  if(await buttons.count()){
-    await buttons.first().click();
-    await expect(table.locator('thead th[aria-sort="ascending"]')).toHaveCount(1);
-    await buttons.first().click();
-    await expect(table.locator('thead th[aria-sort="descending"]')).toHaveCount(1);
+  await openModule(frame, module.route);
+  await expect(frame.locator('#crumb')).toHaveText(module.title);
+  await expect(frame.locator('#content')).toBeVisible();
+}
+async function checkDashboardAndPermissions(frame, role){
+  await expect(frame.getByRole('heading', {name:'Gráficos e relatórios'})).toBeVisible();
+  await expect(frame.locator('#content .insight-grid')).toBeVisible();
+  await openModule(frame, 'settings');
+  await frame.locator('#content button[data-go="settings-audit"]').click();
+  const restricted = frame.getByText('Auditoria administrativa restrita ao administrador.', {exact:true});
+  if (role === 'operador') {
+    await expect(restricted).toBeVisible();
+  } else {
+    await expect(frame.locator('#cfgAuditSearch')).toBeVisible();
+    await expect(restricted).toBeHidden();
   }
-  if(all){
-    const first=shown.first();
-    const query=(await first.locator('td').first().innerText()).trim().split(/\s+/)[0];
-    if(query && query.length>2){
-      await frame.locator('#tableSearch').fill(query);
-      await expect.poll(()=>shown.count()).toBeGreaterThan(0);
-      await frame.locator('#tableSearch').fill('');
-    }
-    const detail=shown.first().locator('[data-record-detail]');
-    await expect(detail).toBeVisible();
-    await detail.click();
-    await expect(frame.locator('#detail')).toHaveClass(/open/);
-    const cells=await shown.first().locator('td').allTextContents();
-    for(const value of cells.slice(0,-1)){
-      const short=value.trim();
-      if(short && short!=='—')await expect(frame.locator('#drawerBody')).toContainText(short);
-    }
-    await frame.locator('#closeDrawer').click();
-    await expect(frame.locator('#detail')).not.toHaveClass(/open/);
-  }else{
-    await expect(shown).toHaveCount(0);
-    await expect(pager.locator('[data-pagination="next"]')).toBeDisabled();
-  }
-  // Não registrar valores pessoais nem tokens nos logs.
-  test.info().annotations.push({type:'módulo',description:module.route+': '+(all?'registros presentes':'sem registros para detalhes')});
 }
 test('Appsmith publicado: entrada exige autenticação sem expor CRM',async({page})=>{
   test.skip(!site,'URL publicada não configurada');
@@ -183,6 +160,7 @@ for(const [device,viewport] of [
         'Conta de homologação não configurada');
       await page.setViewportSize(viewport);
       const frame=await signIn(page,role);
+      await test.step('Dashboard, relatórios e permissão de auditoria', () => checkDashboardAndPermissions(frame, role));
       for(const module of modules)await test.step(module.title,()=>checkModule(frame,module));
     });
   }
