@@ -77,11 +77,13 @@ export default {
     const token=PainelSeguro.accessToken, geracao=this.geracao;
     this.carregando=true;
     try {
-      const bots=await Q_Config_Bots.run({accessToken:token});
+      const respostaBots=await Q_Config_Bots.run({accessToken:token});
       if (!this.autorizado() || PainelSeguro.accessToken!==token || this.geracao!==geracao) return false;
-      if (!Array.isArray(bots)) throw new Error("Bots inválidos");
-      this.bots=bots;
-      const escolhido=bots.find(x=>x.id===botSelecionado) || bots.find(x=>x.id===this.botId) || bots[0];
+      const bots=this.respostaRpc(respostaBots);
+      if (!Array.isArray(bots)) throw new Error("FORMATO_BOTS");
+      this.bots=bots.filter(b=>b && typeof b==="object" && typeof b.id==="string");
+      const escolhido=this.bots.find(x=>x.id===botSelecionado) ||
+        this.bots.find(x=>x.id===this.botId) || this.bots[0];
       this.botId=escolhido?.id || "";
       this.modelos=[];
       this.previa="";
@@ -91,18 +93,14 @@ export default {
         if (!this.autorizado() || PainelSeguro.accessToken!==token || this.geracao!==geracao) return false;
         // Alguns conectores REST expõem JSONB como objeto/lista; outros, como JSON textual.
         // Diferenciar [] válido de um corpo inesperado, sem esconder falha de permissão.
-        let configs=resposta;
-        if (typeof configs==="string") {
-          try { configs=JSON.parse(configs); }
-          catch (_) { throw new Error("RESPOSTA_NAO_JSON"); }
-        }
+        const configs=this.respostaRpc(resposta);
         if (!Array.isArray(configs)) {
           if (configs?.code) throw new Error("RPC_"+String(configs.code).slice(0,24));
           throw new Error("FORMATO_"+typeof configs);
         }
         this.modelos=configs;
       }
-      this.status=this.botId ? "Configurações carregadas com a sessão do Dashboard." : "Nenhum bot cadastrado.";
+      this.status=this.botId ? "Configurações carregadas com a sessão do Dashboard." : "Nenhum bot disponível para este perfil.";
       return true;
     } catch (erro) {
       if (this.geracao===geracao) {
@@ -110,7 +108,7 @@ export default {
         const codigo=String(erro?.responseMeta?.statusCode || erro?.response?.status || erro?.status || erro?.code || "").replace(/[^A-Za-z0-9_-]/g,"").slice(0,24);
         const tipo=String(erro?.message || "").slice(0,75);
         this.status="Falha na leitura das configurações"+(codigo?" ("+codigo+")":"")+
-          (tipo.startsWith("FORMATO_") || tipo==="RESPOSTA_NAO_JSON" || tipo.startsWith("RPC_") ? ": "+tipo : ". Verifique Q_Config_Listar no Debug.");
+          (tipo.startsWith("FORMATO_") || tipo.startsWith("RPC_") ? ": "+tipo : ". Verifique as consultas de bots e modelos.");
       }
       return false;
     } finally {
