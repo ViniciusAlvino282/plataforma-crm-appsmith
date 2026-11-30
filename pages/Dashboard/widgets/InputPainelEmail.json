@@ -1,7 +1,7 @@
 {
   "animateLoading": true,
   "borderRadius": "0.65rem",
-  "bottomRow": 58,
+  "bottomRow": 31,
   "dynamicBindingPathList": [
     {
       "key": "isVisible"
@@ -19,25 +19,25 @@
   "leftColumn": 17,
   "maxDynamicHeight": 9000,
   "minDynamicHeight": 4,
-  "mobileBottomRow": 45,
+  "mobileBottomRow": 29,
   "mobileLeftColumn": 0,
   "mobileRightColumn": 24,
-  "mobileTopRow": 36,
+  "mobileTopRow": 22,
   "needsErrorInfo": false,
-  "originalBottomRow": 58,
-  "originalTopRow": 47,
+  "originalBottomRow": 31,
+  "originalTopRow": 24,
   "parentColumnSpace": 6.84375,
   "parentId": "0",
   "parentRowSpace": 10,
   "renderMode": "CANVAS",
   "responsiveBehavior": "fill",
   "rightColumn": 47,
-  "topRow": 47,
+  "topRow": 24,
   "type": "INPUT_WIDGET_V2",
   "version": 1,
   "widgetId": "ms6email12",
   "widgetName": "InputPainelEmail",
-  "minHeight": 6,
+  "minHeight": 4,
   "label": "E-mail",
   "labelPosition": "Top",
   "inputType": "EMAIL",
@@ -51,6 +51,6 @@
   "tooltip": "",
   "textColor": "#26383A",
   "labelTextColor": "#26383A",
-  "fontSize": "1.3rem",
-  "labelTextSize": "1.3rem"
+  "fontSize": "1.1rem",
+  "labelTextSize": "1.1rem"
 }
