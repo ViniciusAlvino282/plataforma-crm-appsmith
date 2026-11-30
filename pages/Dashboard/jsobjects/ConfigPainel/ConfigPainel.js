@@ -274,12 +274,16 @@ export default {
     const token=PainelSeguro.accessToken,geracao=this.geracao;
     this.carregando=true;
     try {
-      const alterado=await Q_Config_Ativar.run({accessToken:token,configId:modelo.id,ativo:!modelo.ativo});
+      const resposta=await Q_Config_Ativar.run({accessToken:token,configId:modelo.id,ativo:!modelo.ativo});
       if (this.geracao!==geracao || !this.autorizado() || token!==PainelSeguro.accessToken) return false;
-      if (!alterado || alterado.ativo===modelo.ativo) throw new Error("Ativação não confirmada");
-      const lista=await Q_Config_Listar.run({accessToken:token,botId:modelo.bot_id});
+      const alterado=this.respostaRpc(resposta);
+      if (!alterado || typeof alterado!=="object" || Array.isArray(alterado) ||
+          alterado.id!==modelo.id || alterado.ativo===modelo.ativo) throw new Error("FORMATO_ATIVACAO");
+      const respostaLista=await Q_Config_Listar.run({accessToken:token,botId:modelo.bot_id});
       if (this.geracao!==geracao || !this.autorizado() || token!==PainelSeguro.accessToken) return false;
-      this.modelos=Array.isArray(lista)?lista:[];
+      const lista=this.respostaRpc(respostaLista);
+      if (!Array.isArray(lista)) throw new Error("FORMATO_LISTAR");
+      this.modelos=lista;
       this.status=alterado.ativo ? "Modelo ativado para notificações futuras." : "Modelo desativado; gerador usará o texto padrão.";
       return true;
     } catch (_) {this.status="Falha na alteração do estado do modelo.";return false;}
