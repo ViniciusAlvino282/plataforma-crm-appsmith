@@ -8,6 +8,8 @@ export default {
   restaurando: false,
   inicializado: false,
   geracao: 0,
+  // Identifica exclusivamente logins interativos; refresh de sessao nao redefine a pagina.
+  loginRevision: null,
   timerExpiracao: null,
   // Renovação persistida por até 8 horas após login explícito; não guardar senha.
   chaveSessao: "magika_dashboard_refresh_v1",
@@ -223,6 +225,7 @@ export default {
       const result = await this.aceitarSessao(
         resposta, geracao, Date.now() + this.duracaoPersistidaMs
       );
+      if (result && this.geracao === geracao) this.loginRevision = Date.now();
       return result;
     } catch (_) {
       if (this.geracao === geracao) {
