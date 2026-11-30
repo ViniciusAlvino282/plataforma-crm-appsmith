@@ -11,7 +11,7 @@
           "value": "application/json"
         }
       ],
-      "body": "{\n  \"p_configuracao_id\": \"{{this.params.configId}}\",\n  \"p_limite\": 20\n}\n",
+      "body": "{\"p_configuracao_id\":\"{{this.params.configId}}\"}\n",
       "bodyFormData": [],
       "encodeParamsToggle": true,
       "formData": {
