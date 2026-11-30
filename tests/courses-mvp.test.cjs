@@ -383,7 +383,7 @@ test('Restauracao F5: rota chega depois do perfil sem perder tentativa de retorn
    "function magikaReadRoute(m){return m.magikaSavedRoute||null}"+
    fn.slice(fn.indexOf('async function magikaResumeRoute(model){'))+
    'return magikaResumeRoute({magikaSavedRoute:saved}).then(()=>'+
-   'return {restored:magikaRouteRestored,loadRequested:magikaRouteLoadRequested,current,courseEditorOpen,courseDraft,courseManagerTab}));');
+   '({restored:magikaRouteRestored,loadRequested:magikaRouteLoadRequested,current,courseEditorOpen,courseDraft,courseManagerTab}));');
   const calls=[];
   const win={appsmith:{updateModel:async({courseId})=>{await Promise.resolve();calls.push(courseId);},triggerEvent:name=>calls.push(name)}};
   const coursePanel={perfil:'operador',lista:[{id:'id-1',nome:'Curso da sessão',formato:'turma'}]};
