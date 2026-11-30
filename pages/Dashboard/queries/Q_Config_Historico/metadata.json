@@ -11,7 +11,7 @@
           "value": "application/json"
         }
       ],
-      "body": "{\n  \"p_configuracao_id\": \"{{this.params.configId}}\"\n}\n",
+      "body": "{{JSON.stringify({p_configuracao_id:this.params.configId,p_limite:20})}}\n",
       "bodyFormData": [],
       "encodeParamsToggle": true,
       "formData": {
