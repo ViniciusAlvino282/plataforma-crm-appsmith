@@ -208,24 +208,40 @@ export default {
     try { valor=this.validar(d); } catch (e) { this.status=e.message; return false; }
     const token=PainelSeguro.accessToken,geracao=this.geracao;
     this.carregando=true;
+    let etapa="GRAVACAO";
+    let salvoConfirmado=false;
     try {
       const resposta=await Q_Config_Salvar.run({
         accessToken:token,botId:valor.botId,tipo:valor.tipo,
         mensagem:valor.mensagem,antecedencia:valor.dias
       });
       if (this.geracao!==geracao || !this.autorizado() || token!==PainelSeguro.accessToken) return false;
+      etapa="RESPOSTA_GRAVACAO";
       const salvo=this.respostaRpc(resposta);
       if (!salvo || Array.isArray(salvo) || typeof salvo!=="object" ||
           salvo.tipo_notificacao!==valor.tipo || !salvo.id) throw new Error("FORMATO_SALVAR");
+      salvoConfirmado=true;
+      etapa="RECARREGAR_MODELOS";
       const respostaLista=await Q_Config_Listar.run({accessToken:token,botId:valor.botId});
       if (this.geracao!==geracao || !this.autorizado() || token!==PainelSeguro.accessToken) return false;
+      etapa="RESPOSTA_LISTAGEM";
       const lista=this.respostaRpc(respostaLista);
       if (!Array.isArray(lista)) throw new Error("FORMATO_LISTAR");
       this.botId=valor.botId;this.modelos=lista;
       this.status=salvo.ativo ? "Modelo atualizado. Alterações aplicáveis a notificações futuras." : "Modelo salvo inativo; ativação exclusiva do administrador.";
       return true;
     } catch (erro) {
-      this.status="Não foi possível confirmar o salvamento (código "+this.codigoErroRpc(erro)+"). Atualize os modelos antes de tentar de novo.";
+      const codigo=this.codigoErroRpc(erro);
+      // Mensagens de rede/execucao são classificadas sem expor payload ou JWT.
+      const texto=String(erro?.message||"");
+      const categoria=/\b(401|403|42501|unauthorized|forbidden|permission denied)\b/i.test(texto)?"PERMISSAO":
+        /\b(400|404|PGRST|function not found|could not find)\b/i.test(texto)?"REQUISICAO":
+        /\b(timeout|timed out|network|fetch failed|ECONN)\b/i.test(texto)?"CONEXAO":
+        /^FORMATO_/.test(texto)?texto:"FALHA_APP";
+      this.status=(salvoConfirmado?
+        "A gravação respondeu com sucesso, mas a atualização da lista falhou. Não repita o salvamento sem consultar o registro. ":
+        "Salvamento não confirmado. ")+
+        "Etapa: "+etapa+"; diagnóstico: "+categoria+"; código: "+codigo+".";
       return false;
     }
     finally { if(this.geracao===geracao)this.carregando=false; }
