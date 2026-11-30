@@ -49,6 +49,6 @@
   "buttonColor": "#24545A",
   "buttonVariant": "PRIMARY",
   "isDisabled": "{{PainelSeguro.carregando || !InputPainelEmail.isValid || !InputPainelSenha.text}}",
-  "onClick": "{{(async () => { const result = await PainelSeguro.entrar(InputPainelEmail.text.trim(), InputPainelSenha.text); await resetWidget('InputPainelSenha', true); if (!result) showAlert('Não foi possível entrar. Confira a orientação abaixo do formulário.', 'warning'); })()}}",
+  "onClick": "{{(async () => {\n  if (PainelSeguro.carregando || !PainelSeguro.inicializado ||\n      PainelSeguro.restaurando || PainelSeguro.autenticado() ||\n      !InputPainelEmail.isValid || !InputPainelSenha.text) return;\n  const result = await PainelSeguro.entrar(InputPainelEmail.text.trim(), InputPainelSenha.text);\n  await resetWidget(\"InputPainelSenha\", true);\n  if (!result) showAlert(\"Não foi possível entrar. Confira a orientação abaixo do formulário.\", \"warning\");\n})()}}",
   "fontSize": "1.1rem"
 }
