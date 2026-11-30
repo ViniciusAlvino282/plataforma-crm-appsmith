@@ -273,20 +273,35 @@ export default {
     if (!modelo?.id) {this.status="Salve o modelo antes de ativá-lo.";return false;}
     const token=PainelSeguro.accessToken,geracao=this.geracao;
     this.carregando=true;
+    let etapa="ALTERACAO";
+    let mutacaoConfirmada=false;
     try {
       const resposta=await Q_Config_Ativar.run({accessToken:token,configId:modelo.id,ativo:!modelo.ativo});
       if (this.geracao!==geracao || !this.autorizado() || token!==PainelSeguro.accessToken) return false;
+      etapa="RESPOSTA_ALTERACAO";
       const alterado=this.respostaRpc(resposta);
       if (!alterado || typeof alterado!=="object" || Array.isArray(alterado) ||
           alterado.id!==modelo.id || alterado.ativo===modelo.ativo) throw new Error("FORMATO_ATIVACAO");
+      mutacaoConfirmada=true;
+      etapa="RECARREGAR_MODELOS";
       const respostaLista=await Q_Config_Listar.run({accessToken:token,botId:modelo.bot_id});
       if (this.geracao!==geracao || !this.autorizado() || token!==PainelSeguro.accessToken) return false;
+      etapa="RESPOSTA_LISTAGEM";
       const lista=this.respostaRpc(respostaLista);
       if (!Array.isArray(lista)) throw new Error("FORMATO_LISTAR");
       this.modelos=lista;
       this.status=alterado.ativo ? "Modelo ativado para notificações futuras." : "Modelo desativado; gerador usará o texto padrão.";
       return true;
-    } catch (_) {this.status="Falha na alteração do estado do modelo.";return false;}
+    } catch (erro) {
+      const codigo=this.codigoErroRpc(erro);
+      const mensagem=String(erro?.message||"");
+      const categoria=/\b(401|403|42501|unauthorized|forbidden|permission denied)\b/i.test(mensagem)?"PERMISSAO":
+        /\b(400|404|PGRST|could not find)\b/i.test(mensagem)?"REQUISICAO":
+        /^FORMATO_/.test(mensagem)?mensagem:"FALHA_APP";
+      this.status=(mutacaoConfirmada?"A alteração pode ter sido aplicada; confira o estado antes de repetir. ":"Alteração não confirmada. ")+
+        "Etapa: "+etapa+"; diagnóstico: "+categoria+"; código: "+codigo+".";
+      return false;
+    }
     finally { if(this.geracao===geracao)this.carregando=false; }
   },
 
