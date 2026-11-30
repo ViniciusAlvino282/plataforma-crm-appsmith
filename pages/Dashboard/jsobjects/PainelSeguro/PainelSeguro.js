@@ -219,19 +219,31 @@ export default {
     const geracao = this.geracao;
     this.mensagem = "Autenticando...";
     this.carregando = true;
+    let etapa = "AUTENTICACAO";
     try {
       const resposta = await Q_Painel_Login.run({email, password: senha});
       if (this.geracao !== geracao) return null;
+      etapa = "CARREGAMENTO_PERFIL";
       const result = await this.aceitarSessao(
         resposta, geracao, Date.now() + this.duracaoPersistidaMs
       );
       if (result && this.geracao === geracao) this.loginRevision = Date.now();
       return result;
-    } catch (_) {
+    } catch (erro) {
       if (this.geracao === geracao) {
+        const codigo = String(
+          erro?.code || erro?.responseJSON?.code || erro?.responseMeta?.statusCode ||
+          erro?.response?.status || erro?.status || "INDEFINIDO"
+        ).replace(/[^A-Za-z0-9_-]/g, "").slice(0,28) || "INDEFINIDO";
+        const mensagem = String(erro?.message || "");
+        const categoria = /invalid.login.credentials|invalid_grant|invalid credentials/i.test(mensagem) ? "CREDENCIAIS" :
+          /too.many.requests|rate.limit/i.test(mensagem) ? "LIMITE_TENTATIVAS" :
+          /token.inválido|token inválido|perfil, dados ou sessão inválidos/i.test(mensagem) ? "RESPOSTA_INVALIDA" :
+          "FALHA_REQUISICAO";
         this.limpar();
         await this.descartarPersistencia();
-        this.mensagem = "Não foi possível autenticar ou consultar os dados do painel.";
+        this.mensagem = "Falha no acesso. Etapa: " + etapa + "; tipo: " + categoria +
+          "; código: " + codigo + ". Nenhum dado de sessão foi mantido.";
       }
       return null;
     } finally {
