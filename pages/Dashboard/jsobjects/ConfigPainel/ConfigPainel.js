@@ -200,11 +200,16 @@ export default {
     if (!modelo?.id) {this.historico=[];this.status="Salve o modelo antes de consultar seu histórico.";return false;}
     const token=PainelSeguro.accessToken,geracao=this.geracao;
     try {
-      const dados=await Q_Config_Historico.run({accessToken:token,configId:modelo.id});
+      const resposta=await Q_Config_Historico.run({accessToken:token,configId:modelo.id});
       if (this.geracao!==geracao || !this.autorizado() || token!==PainelSeguro.accessToken) return false;
-      this.historico=Array.isArray(dados)?dados:[];
+      const dados=this.respostaRpc(resposta);
+      if (!Array.isArray(dados)) throw new Error("FORMATO_HISTORICO");
+      this.historico=dados;
       this.status="Histórico carregado.";return true;
-    } catch (_) {this.status="Erro ao consultar histórico.";return false;}
+    } catch (erro) {
+      this.status="Não foi possível consultar o histórico (código "+this.codigoErroRpc(erro)+").";
+      return false;
+    }
   },
 
   async alterarAtivo(d) {
