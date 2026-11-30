@@ -11,7 +11,11 @@
     }
   ],
   "dynamicHeight": "FIXED",
-  "dynamicTriggerPathList": [],
+  "dynamicTriggerPathList": [
+    {
+      "key": "onSubmit"
+    }
+  ],
   "fontFamily": "{{appsmith.theme.fontFamily.appFont}}",
   "isLoading": false,
   "isVisible": "{{PainelSeguro.inicializado && !PainelSeguro.restaurando && !PainelSeguro.autenticado()}}",
@@ -52,5 +56,6 @@
   "textColor": "#26383A",
   "labelTextColor": "#26383A",
   "fontSize": "1.1rem",
-  "labelTextSize": "1.1rem"
+  "labelTextSize": "1.1rem",
+  "onSubmit": "{{(async () => {\n  if (PainelSeguro.carregando || !PainelSeguro.inicializado ||\n      PainelSeguro.restaurando || PainelSeguro.autenticado() ||\n      !InputPainelEmail.isValid || !InputPainelSenha.text) return;\n  const result = await PainelSeguro.entrar(InputPainelEmail.text.trim(), InputPainelSenha.text);\n  await resetWidget(\"InputPainelSenha\", true);\n  if (!result) showAlert(\"Não foi possível entrar. Confira a orientação abaixo do formulário.\", \"warning\");\n})()}}"
 }
