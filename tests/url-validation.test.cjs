@@ -10,6 +10,10 @@ test('aceita branch codificada uma vez sem ampliar destino',()=>{
  const url=base+'?branch=feature%2Fdashboard-rpc-seguro&environment=production';
  assert.equal(validateMagikaAppsmithUrl(url),url);
 });
+test('aceita Dashboard publicado na master com ambiente explícito',()=>{
+ const url=base+'?branch=master&environment=production';
+ assert.equal(validateMagikaAppsmithUrl(url),url);
+});
 test('recusa destinos, ambientes, branches e parâmetros não autorizados',()=>{
  const invalid=[
   'http://vinicius-alvino.appsmith.com'+new URL(base).pathname+'?branch=feature%252Fdashboard-rpc-seguro&environment=production',
