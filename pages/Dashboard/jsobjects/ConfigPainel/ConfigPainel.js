@@ -176,13 +176,13 @@ export default {
       const dados=await Q_Config_Historico.run({accessToken:token,configId:modelo.id});
       if (this.geracao!==geracao || !this.autorizado() || token!==PainelSeguro.accessToken) return false;
       this.historico=Array.isArray(dados)?dados:[];
-      this.status="Histórico consultado.";return true;
+      this.status="Histórico carregado.";return true;
     } catch (_) {this.status="Erro ao consultar histórico.";return false;}
   },
 
   async alterarAtivo(d) {
     if (!this.autorizado() || PainelSeguro.perfil!=="administrador") {
-      this.status="Somente administrador pode ativar modelos.";return false;
+      this.status="Apenas administradores podem ativar modelos.";return false;
     }
     const modelo=this.modelos.find(x=>x.bot_id===d?.botId && x.tipo_notificacao===d?.tipo);
     if (!modelo?.id) {this.status="Salve o modelo antes de ativá-lo.";return false;}
@@ -231,7 +231,7 @@ export default {
         habilitado_operacao:b.habilitado_operacao===true,
         telefone:b.telefone?String(b.telefone).replace(/.(?=.{4})/g,"•"):"Não configurado"
       }));
-      this.status="Bots consultados. Nenhuma conexão foi alterada.";
+      this.status="Consulta de bots concluída. Nenhuma conexão foi alterada.";
       if (this.bots.length) await this.carregarDetalhesBot(this.botId || this.bots[0].id);
       // Solicitações pertencem ao acompanhamento, não à conexão WhatsApp.
       await this.carregarReinicios();
