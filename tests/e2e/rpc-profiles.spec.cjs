@@ -64,3 +64,30 @@ test('Supabase: admin e operador possuem escopos diferentes no snapshot', async 
   expect(operator.operations.length).toBeGreaterThan(0);
   expect(operator.dashboard[0].alunos).toBe(admin.dashboard[0].alunos);
 });
+
+for (const role of ['ADMIN', 'OPERATOR']) {
+  test('Supabase: revoga a sessão de teste de ' + role, async ({ request }) => {
+    test.skip(process.env.MAGIKA_E2E_AUTH !== 'true', 'Exige disparo autenticado em homologação.');
+    expect(base).toMatch(/^https:\/\/[a-z0-9-]+\.supabase\.co$/);
+    expect(key).toMatch(/^sb_publishable_/);
+    const headers = { apikey: key };
+    const login = await request.post(base + '/auth/v1/token?grant_type=password', {
+      headers,
+      data: {
+        email: process.env['MAGIKA_' + role + '_EMAIL'],
+        password: process.env['MAGIKA_' + role + '_PASSWORD']
+      }
+    });
+    expect(login.status(), 'Login da conta de homologação').toBe(200);
+    const session = await login.json();
+    const logout = await request.post(base + '/auth/v1/logout?scope=local', {
+      headers: { ...headers, Authorization: 'Bearer ' + session.access_token }
+    });
+    expect(logout.status(), 'Revogação restrita à sessão criada neste teste').toBe(204);
+    const refresh = await request.post(base + '/auth/v1/token?grant_type=refresh_token', {
+      headers,
+      data: { refresh_token: session.refresh_token }
+    });
+    expect([400, 401]).toContain(refresh.status());
+  });
+}
