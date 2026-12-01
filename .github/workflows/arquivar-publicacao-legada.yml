@@ -1,0 +1,26 @@
+name: Arquivar commit piloto do Appsmith
+on:
+  push:
+    branches: [codex/arquivar-publicacoes-legadas]
+    paths: [.github/workflows/arquivar-publicacao-legada.yml]
+permissions:
+  contents: write
+jobs:
+  arquivar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Criar e conferir a tag privada
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected=c015b3cd3475f3cdf177b731735d5c9d04837dd1
+          current=$(gh api "repos/$GH_REPO/git/ref/heads/auth-ui-json-validation" --jq .object.sha)
+          test "$current" = "$expected"
+          gh api --method POST "repos/$GH_REPO/git/refs" -f ref=refs/tags/arquivo/appsmith/auth-ui-json-validation -f sha="$expected" --silent
+          actual=$(gh api "repos/$GH_REPO/git/ref/tags/arquivo/appsmith/auth-ui-json-validation" --jq .object.sha)
+          test "$actual" = "$expected"
+          printf 'Tag verificada no commit %s\n' "$actual"
