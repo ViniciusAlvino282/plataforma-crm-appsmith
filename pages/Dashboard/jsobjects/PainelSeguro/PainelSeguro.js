@@ -14,6 +14,54 @@ export default {
   limiteSessao: 0,
   filaPersistencia: null,
   persistenciaBloqueada: false,
+  modoAba: null,
+  aquisicaoAba: null,
+  liberarLockAba: null,
+  renovacaoMemoria: null,
+  exigeLoginAba: false,
+  chaveLockAba: "magika.crm.dashboard.sessao.v1",
+
+  async adquirirControleAba() {
+    if (this.modoAba === "exclusiva" || this.modoAba === "memoria") return this.modoAba;
+    if (this.aquisicaoAba) return this.aquisicaoAba;
+    let locks;
+    try { locks = typeof navigator !== "undefined" ? navigator.locks : null; } catch (_) {}
+    // Sem Web Locks, nunca ler ou gravar refresh token compartilhado.
+    if (!locks || typeof locks.request !== "function") {
+      this.modoAba = "memoria";
+      return this.modoAba;
+    }
+    const pedido = new Promise(resolve => {
+      try {
+        Promise.resolve(locks.request(this.chaveLockAba, {mode: "exclusive", ifAvailable: true}, lock => {
+          if (!lock) { resolve("ocupada"); return; }
+          return new Promise(liberar => {
+            this.liberarLockAba = liberar;
+            this.modoAba = "exclusiva";
+            resolve("exclusiva");
+          });
+        })).catch(() => resolve("memoria"));
+      } catch (_) { resolve("memoria"); }
+    });
+    this.aquisicaoAba = pedido;
+    try {
+      const modo = await pedido;
+      if (modo === "memoria") this.modoAba = modo;
+      if (modo === "ocupada") this.exigeLoginAba = true;
+      return modo;
+    } finally {
+      if (this.aquisicaoAba === pedido) this.aquisicaoAba = null;
+    }
+  },
+
+  liberarControleAba(geracao) {
+    if (this.geracao !== geracao || this.accessToken) return;
+    const liberar = this.liberarLockAba;
+    this.liberarLockAba = null;
+    this.modoAba = null;
+    this.renovacaoMemoria = null;
+    if (typeof liberar === "function") liberar();
+  },
   // Renovação persistida por até 8 horas após login explícito; não guardar senha.
   chaveSessao: "magika_dashboard_refresh_v1",
   duracaoPersistidaMs: 8 * 60 * 60 * 1000,
@@ -25,8 +73,9 @@ export default {
   },
 
   persistida() {
-    if (this.persistenciaBloqueada || typeof appsmith === "undefined" || !appsmith.store) return null;
-    const item = appsmith.store[this.chaveSessao];
+    if (this.persistenciaBloqueada) return null;
+    const item = this.modoAba === "memoria" ? this.renovacaoMemoria :
+      this.modoAba === "exclusiva" && typeof appsmith !== "undefined" ? appsmith.store?.[this.chaveSessao] : null;
     return item && typeof item.refreshToken === "string" &&
       item.refreshToken.length > 8 && Number.isFinite(Number(item.limite)) &&
       Date.now() < Number(item.limite) ? item : null;
@@ -40,14 +89,19 @@ export default {
   },
 
   async descartarPersistencia(geracao = this.geracao) {
+    if (this.geracao !== geracao) return false;
     this.persistenciaBloqueada = true;
+    this.renovacaoMemoria = null;
+    if (this.modoAba === "memoria") return true;
+    if (this.modoAba !== "exclusiva") return false;
     return this.enfileirarPersistencia(async () => {
-      if (this.geracao !== geracao) return false;
+      if (this.geracao !== geracao || this.modoAba !== "exclusiva") return false;
       try {
-        if (typeof removeValue !== "function") return false;
+        if (typeof removeValue !== "function") throw new Error("Remoção indisponível");
         await removeValue(this.chaveSessao);
         if (this.geracao !== geracao) return false;
-        return !appsmith.store?.[this.chaveSessao];
+        if (appsmith.store?.[this.chaveSessao]) throw new Error("Remoção não confirmada");
+        return true;
       } catch (_) {
         // Substituir token por marcador inerte se a remocao falhar.
         try {
@@ -61,13 +115,20 @@ export default {
 
   async guardarRenovacao(token, limite, geracao = this.geracao) {
     if (typeof token !== "string" || token.length < 9 ||
-        !Number.isFinite(limite) || Date.now() >= limite ||
-        typeof storeValue !== "function") return false;
+        !Number.isFinite(limite) || Date.now() >= limite || this.geracao !== geracao) return false;
+    if (this.modoAba === "memoria") {
+      this.renovacaoMemoria = {refreshToken: token, limite};
+      this.persistenciaBloqueada = false;
+      return true;
+    }
+    if (this.modoAba !== "exclusiva" || typeof storeValue !== "function") return false;
     return this.enfileirarPersistencia(async () => {
-      if (this.geracao !== geracao || Date.now() >= limite) return false;
+      if (this.geracao !== geracao || this.modoAba !== "exclusiva" || Date.now() >= limite) return false;
       try {
         await storeValue(this.chaveSessao, {refreshToken: token, limite}, true);
         if (this.geracao !== geracao) return false;
+        const salvo = appsmith.store?.[this.chaveSessao];
+        if (salvo?.refreshToken !== token || Number(salvo.limite) !== limite) return false;
         this.persistenciaBloqueada = false;
         return true;
       } catch (_) { return false; }
@@ -89,6 +150,7 @@ export default {
     this.accessToken = null;
     this.expiresAt = 0;
     this.limiteSessao = 0;
+    this.renovacaoMemoria = null;
     this.persistenciaBloqueada = true;
     this.perfil = null;
     this.snapshot = null;
@@ -241,16 +303,26 @@ export default {
       return {perfil: this.perfil};
     }
     if (this.restaurando || this.carregando || this.persistenciaBloqueada) return null;
+    if (this.exigeLoginAba) return null;
     this.restaurando = true;
+    const geracao = this.geracao;
     this.mensagem = "Verificando sessão...";
     try {
-      const item = this.persistida();
-      if (!item) {
-        await this.descartarPersistencia();
-        this.mensagem = "Entre com sua conta Supabase para carregar o painel.";
+      const modo = await this.adquirirControleAba();
+      if (this.geracao !== geracao) return null;
+      if (modo === "ocupada" || modo === "memoria") {
+        this.mensagem = modo === "ocupada" ? "Sessão ativa em outra aba. Feche-a ou encerre a sessão antes de entrar." : "Entre novamente. Sessão compartilhada indisponível neste navegador.";
         return null;
       }
-      const geracao = this.geracao;
+      const item = this.persistida();
+      if (!item) {
+        const removido = await this.descartarPersistencia(geracao);
+        if (this.geracao === geracao) {
+          if (removido) this.liberarControleAba(geracao);
+          this.mensagem = removido ? "Entre com sua conta Supabase para carregar o painel." : "Limpeza persistente não confirmada. Entre novamente.";
+        }
+        return null;
+      }
       return await this.renovar(item.refreshToken, Number(item.limite), geracao);
     } finally {
       this.restaurando = false;
@@ -263,8 +335,19 @@ export default {
     this.limpar();
     // Captura geracao antes de qualquer await, inclusive limpeza do storage.
     const geracao = this.geracao;
-    await this.descartarPersistencia(geracao);
+    const modo = await this.adquirirControleAba();
     if (this.geracao !== geracao) return null;
+    if (modo === "ocupada") {
+      this.mensagem = "Sessão ativa em outra aba. Feche-a ou encerre a sessão antes de entrar.";
+      return null;
+    }
+    const limpo = await this.descartarPersistencia(geracao);
+    if (this.geracao !== geracao) return null;
+    if (!limpo) {
+      this.mensagem = "Não foi possível limpar a sessão persistida. Acesso bloqueado por segurança.";
+      return null;
+    }
+    this.exigeLoginAba = false;
     this.mensagem = "Autenticando...";
     this.carregando = true;
     let etapa = "AUTENTICACAO";
@@ -291,9 +374,9 @@ export default {
           /token.inválido|token inválido|perfil, dados ou sessão inválidos/i.test(mensagem) ? "RESPOSTA_INVALIDA" :
           "FALHA_REQUISICAO";
         this.limpar();
-        await this.descartarPersistencia();
+        const removido = await this.descartarPersistencia();
         if (this.geracao === geracao + 1) this.mensagem = "Falha no acesso. Etapa: " + etapa + "; tipo: " + categoria +
-          "; código: " + codigo + ". Nenhum dado de sessão foi mantido.";
+          "; código: " + codigo + (removido ? ". Sessão local descartada." : ". Limpeza persistente não confirmada.");
       }
       await this.revogarAbandonada(tokenNovo);
       return null;
@@ -349,17 +432,25 @@ export default {
     const token = this.accessToken;
     this.limpar();
     const geracao = this.geracao;
+    // Aguarda aquisição em andamento para não deixar lock órfão após logout.
+    if (this.aquisicaoAba) await this.aquisicaoAba;
+    if (this.geracao !== geracao) return {local: true, remoto: false, persistencia: false};
     const persistencia = await this.descartarPersistencia(geracao);
     if (this.geracao === geracao) this.mensagem = persistencia ? "Acesso local encerrado." : "Acesso local encerrado; limpeza persistente não confirmada.";
-    if (!token) return {local: true, remoto: false};
+    if (!token) {
+      if (persistencia) this.liberarControleAba(geracao);
+      return {local: true, remoto: false, persistencia};
+    }
     try {
       const resposta = await Q_Painel_Logout.run({accessToken: token});
       if (resposta && typeof resposta === "object" &&
           (resposta.code || resposta.error)) throw new Error("Logout não confirmado");
-      return {local: true, remoto: true};
+      if (persistencia) this.liberarControleAba(geracao);
+      return {local: true, remoto: true, persistencia};
     } catch (_) {
-      if (this.geracao === geracao) this.mensagem = "Acesso local encerrado; logout remoto não confirmado.";
-      return {local: true, remoto: false};
+      if (this.geracao === geracao) this.mensagem = persistencia ? "Acesso local encerrado; logout remoto não confirmado." : "Acesso local encerrado; limpeza persistente e logout remoto não confirmados.";
+      // Conserva exclusividade se a persistência ou a revogação não foram confirmadas.
+      return {local: true, remoto: false, persistencia};
     }
   }
 };
