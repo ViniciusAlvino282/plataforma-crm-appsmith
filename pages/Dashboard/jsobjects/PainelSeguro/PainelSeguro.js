@@ -153,6 +153,8 @@ export default {
                   Array.isArray(gerencial.matriculas_mensais)) dados.relatorios = gerencial;
             } catch (_) { /* Relatórios indisponíveis sem comprometer a sessão. */ }
           }
+          if (this.geracao !== geracao || this.accessToken !== token) return;
+          if (!this.autenticado()) throw new Error("Sessão expirada durante renovação");
           this.snapshot = dados;
           agendar();
         } catch (_) {
@@ -186,7 +188,7 @@ export default {
     if (typeof Q_Painel_Relatorios !== "undefined") {
       try {
         const gerencial = await Q_Painel_Relatorios.run({accessToken: token});
-        if (this.geracao !== geracao) return null;
+        if (this.geracao !== geracao) { await this.revogarAbandonada(token); return null; }
         if (gerencial && gerencial.perfil === dados.perfil &&
             Array.isArray(gerencial.matriculas_mensais)) dados.relatorios = gerencial;
       } catch (_) { /* Falha dos gráficos não deve negar acesso ao Dashboard. */ }
@@ -214,9 +216,11 @@ export default {
   async renovar(refreshToken, limite, geracao) {
     if (typeof Q_Painel_Refresh === "undefined" || Date.now() >= limite ||
         this.geracao !== geracao) return null;
+    let tokenNovo = null;
     try {
       const resposta = await Q_Painel_Refresh.run({refreshToken});
-      if (this.geracao !== geracao) return null;
+      tokenNovo = resposta?.access_token;
+      if (this.geracao !== geracao) { await this.revogarAbandonada(tokenNovo); return null; }
       const result = await this.aceitarSessao(resposta, geracao, limite);
       if (!result) return null;
       return result;
@@ -224,8 +228,9 @@ export default {
       if (this.geracao === geracao) {
         this.limpar();
         await this.descartarPersistencia();
-        this.mensagem = "Sessão não pôde ser renovada. Entre novamente.";
+        if (this.geracao === geracao + 1) this.mensagem = "Sessão não pôde ser renovada. Entre novamente.";
       }
+      await this.revogarAbandonada(tokenNovo);
       return null;
     }
   },
@@ -235,7 +240,7 @@ export default {
       this.inicializado = true;
       return {perfil: this.perfil};
     }
-    if (this.restaurando) return null;
+    if (this.restaurando || this.carregando || this.persistenciaBloqueada) return null;
     this.restaurando = true;
     this.mensagem = "Verificando sessão...";
     try {
@@ -263,8 +268,10 @@ export default {
     this.mensagem = "Autenticando...";
     this.carregando = true;
     let etapa = "AUTENTICACAO";
+    let tokenNovo = null;
     try {
       const resposta = await Q_Painel_Login.run({email, password: senha});
+      tokenNovo = resposta?.access_token;
       if (this.geracao !== geracao) { await this.revogarAbandonada(resposta?.access_token); return null; }
       etapa = "CARREGAMENTO_PERFIL";
       const result = await this.aceitarSessao(
@@ -285,9 +292,10 @@ export default {
           "FALHA_REQUISICAO";
         this.limpar();
         await this.descartarPersistencia();
-        this.mensagem = "Falha no acesso. Etapa: " + etapa + "; tipo: " + categoria +
+        if (this.geracao === geracao + 1) this.mensagem = "Falha no acesso. Etapa: " + etapa + "; tipo: " + categoria +
           "; código: " + codigo + ". Nenhum dado de sessão foi mantido.";
       }
+      await this.revogarAbandonada(tokenNovo);
       return null;
     } finally {
       if (this.geracao === geracao) this.carregando = false;
@@ -319,14 +327,17 @@ export default {
               Array.isArray(gerencial.matriculas_mensais)) dados.relatorios = gerencial;
         } catch (_) { /* Mostrar aviso de indisponibilidade de relatórios. */ }
       }
+      if (this.geracao !== geracao || this.accessToken !== token) return false;
+      if (!this.autenticado()) throw new Error("Sessão expirada durante consulta");
       this.snapshot = dados;
       this.mensagem = "Dados atualizados.";
       return true;
     } catch (_) {
-      if (this.geracao === geracao) {
+      if (this.geracao === geracao && this.accessToken === token) {
         this.limpar();
         await this.descartarPersistencia();
-        this.mensagem = "Erro de autorização ou sessão. Entre novamente.";
+        if (this.geracao === geracao + 1) this.mensagem = "Erro de autorização ou sessão. Entre novamente.";
+        await this.revogarAbandonada(token);
       }
       return false;
     } finally {
