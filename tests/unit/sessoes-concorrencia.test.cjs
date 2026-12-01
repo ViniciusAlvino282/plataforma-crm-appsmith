@@ -15,7 +15,7 @@ function setup(tipo){
  const api={login:async()=>token('normal'),perfil:async()=>painel?dados():'operador',refresh:async()=>token('renovado'),logout:async({accessToken})=>{revogados.push(accessToken)},save:async(k,v)=>{state[k]=v},remove:async k=>{delete state[k]}};
  const run=k=>({run:(...args)=>api[k](...args)});
  const ctx={Date:class extends Date{static now(){return now}},appsmith:{store:state},storeValue:(...a)=>api.save(...a),removeValue:(...a)=>api.remove(...a),setTimeout:(fn,ms)=>{const n=++id;timers.set(n,{fn,ms});return n},clearTimeout:n=>timers.delete(n),Q_Auth_Login:run('login'),Q_CRM_Perfil:run('perfil'),Q_Auth_Logout:run('logout'),Q_Painel_Login:run('login'),Q_Painel_Snapshot:run('perfil'),Q_Painel_Refresh:run('refresh'),Q_Painel_Logout:run('logout')};
- const obj=vm.runInNewContext(fs.readFileSync(path.join(root,file),'utf8').replace(/^export default\s*/,'(')+')',ctx);
+ const obj=vm.runInNewContext(fs.readFileSync(path.join(root,file),'utf8').replace(/^export default\s*/,'(').replace(/;\s*$/,')'),ctx);
  return {obj,api,state,revogados,timers,advance:ms=>{now+=ms},now:()=>now};
 }
 for(const tipo of ['AuthMagika','PainelSeguro']){
