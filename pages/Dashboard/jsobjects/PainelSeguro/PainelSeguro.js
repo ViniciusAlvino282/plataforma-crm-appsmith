@@ -11,39 +11,72 @@ export default {
   // Identifica exclusivamente logins interativos; refresh de sessao nao redefine a pagina.
   loginRevision: null,
   timerExpiracao: null,
+  limiteSessao: 0,
+  filaPersistencia: null,
+  persistenciaBloqueada: false,
   // Renovação persistida por até 8 horas após login explícito; não guardar senha.
   chaveSessao: "magika_dashboard_refresh_v1",
   duracaoPersistidaMs: 8 * 60 * 60 * 1000,
 
   autenticado() {
     return Boolean(this.accessToken) && Date.now() < this.expiresAt - 30000 &&
+      Date.now() < this.limiteSessao &&
       ["administrador", "operador"].includes(this.perfil);
   },
 
   persistida() {
-    if (typeof appsmith === "undefined" || !appsmith.store) return null;
+    if (this.persistenciaBloqueada || typeof appsmith === "undefined" || !appsmith.store) return null;
     const item = appsmith.store[this.chaveSessao];
     return item && typeof item.refreshToken === "string" &&
       item.refreshToken.length > 8 && Number.isFinite(Number(item.limite)) &&
       Date.now() < Number(item.limite) ? item : null;
   },
 
-  async descartarPersistencia() {
-    if (typeof removeValue === "function") {
-      try { await removeValue(this.chaveSessao); } catch (_) { /* Falha fechada em memória. */ }
-    }
+  enfileirarPersistencia(acao) {
+    const anterior = this.filaPersistencia || Promise.resolve();
+    const atual = anterior.catch(() => {}).then(acao);
+    this.filaPersistencia = atual;
+    return atual;
   },
 
-  async guardarRenovacao(token, limite) {
+  async descartarPersistencia(geracao = this.geracao) {
+    this.persistenciaBloqueada = true;
+    return this.enfileirarPersistencia(async () => {
+      if (this.geracao !== geracao) return false;
+      try {
+        if (typeof removeValue !== "function") return false;
+        await removeValue(this.chaveSessao);
+        if (this.geracao !== geracao) return false;
+        return !appsmith.store?.[this.chaveSessao];
+      } catch (_) {
+        // Substituir token por marcador inerte se a remocao falhar.
+        try {
+          if (this.geracao !== geracao || typeof storeValue !== "function") return false;
+          await storeValue(this.chaveSessao, {limite: 0}, true);
+          return this.geracao === geracao && !appsmith.store?.[this.chaveSessao]?.refreshToken;
+        } catch (_) { return false; }
+      }
+    });
+  },
+
+  async guardarRenovacao(token, limite, geracao = this.geracao) {
     if (typeof token !== "string" || token.length < 9 ||
         !Number.isFinite(limite) || Date.now() >= limite ||
         typeof storeValue !== "function") return false;
-    try {
-      await storeValue(this.chaveSessao, {refreshToken: token, limite}, true);
-      return true;
-    } catch (_) {
-      return false;
-    }
+    return this.enfileirarPersistencia(async () => {
+      if (this.geracao !== geracao || Date.now() >= limite) return false;
+      try {
+        await storeValue(this.chaveSessao, {refreshToken: token, limite}, true);
+        if (this.geracao !== geracao) return false;
+        this.persistenciaBloqueada = false;
+        return true;
+      } catch (_) { return false; }
+    });
+  },
+
+  async revogarAbandonada(token) {
+    if (!token || token === this.accessToken) return;
+    try { await Q_Painel_Logout.run({accessToken: token}); } catch (_) {}
   },
 
   limpar() {
@@ -55,6 +88,8 @@ export default {
     this.geracao += 1;
     this.accessToken = null;
     this.expiresAt = 0;
+    this.limiteSessao = 0;
+    this.persistenciaBloqueada = true;
     this.perfil = null;
     this.snapshot = null;
     this.carregando = false;
@@ -71,7 +106,7 @@ export default {
     // Isso evita o ciclo de dependências que impede o Appsmith de avaliar PainelSeguro.
     const agendar = () => {
       if (this.geracao !== geracao) return;
-      const espera = Math.max(1000, this.expiresAt - Date.now() - 90000);
+      const espera = Math.max(1000, Math.min(this.expiresAt - 90000, this.limiteSessao) - Date.now());
       this.timerExpiracao = setTimeout(async () => {
         if (this.geracao !== geracao) return;
         const item = this.persistida();
@@ -81,29 +116,32 @@ export default {
           this.mensagem = "Sessão expirada. Entre novamente.";
           return;
         }
+        let tokenNovo = null;
         try {
           const resposta = await Q_Painel_Refresh.run({refreshToken: item.refreshToken});
-          if (this.geracao !== geracao) return;
+          tokenNovo = resposta?.access_token;
+          if (this.geracao !== geracao) { await this.revogarAbandonada(tokenNovo); return; }
           if (!resposta?.access_token || !resposta?.refresh_token ||
               !Number.isFinite(Number(resposta.expires_in)) ||
               Number(resposta.expires_in) <= 0) throw new Error("Renovação inválida");
           const token = resposta.access_token;
           const expira = Date.now() + Number(resposta.expires_in) * 1000;
           const dados = await Q_Painel_Snapshot.run({accessToken: token});
-          if (this.geracao !== geracao) return;
+          if (this.geracao !== geracao) { await this.revogarAbandonada(tokenNovo); return; }
           if (!dados || !["administrador", "operador"].includes(dados.perfil) ||
               dados.perfil !== this.perfil || !Array.isArray(dados.dashboard) ||
               !Array.isArray(dados.courses) || !Array.isArray(dados.students) ||
-              expira <= Date.now() + 30000) throw new Error("Autorização inválida");
+              expira <= Date.now() + 30000 || Date.now() >= Number(item.limite)) throw new Error("Autorização inválida");
 
-          const salvo = await this.guardarRenovacao(resposta.refresh_token, Number(item.limite));
+          const salvo = await this.guardarRenovacao(resposta.refresh_token, Number(item.limite), geracao);
           if (this.geracao !== geracao) {
-            await this.descartarPersistencia();
+            await this.revogarAbandonada(tokenNovo);
             return;
           }
           if (!salvo) throw new Error("Renovação não persistida");
           this.accessToken = token;
           this.expiresAt = expira;
+          this.limiteSessao = Number(item.limite);
           this.perfil = dados.perfil;
           // Falhas do módulo gerencial não invalidam os demais módulos do CRM.
           dados.relatorios = null;
@@ -121,8 +159,9 @@ export default {
           if (this.geracao === geracao) {
             this.limpar();
             await this.descartarPersistencia();
-            this.mensagem = "Sessão não pôde ser renovada. Entre novamente.";
+            if (this.geracao === geracao + 1) this.mensagem = "Sessão não pôde ser renovada. Entre novamente.";
           }
+          await this.revogarAbandonada(tokenNovo);
         }
       }, espera);
       this.timerExpiracao?.unref?.();
@@ -135,17 +174,14 @@ export default {
         Number(resposta.expires_in) <= 0 || this.geracao !== geracao)
       throw new Error("Token inválido");
     const token = resposta.access_token;
-    this.accessToken = token;
-    this.expiresAt = Date.now() + Number(resposta.expires_in) * 1000;
+    const expira = Date.now() + Number(resposta.expires_in) * 1000;
     const dados = await Q_Painel_Snapshot.run({accessToken: token});
-    if (this.geracao !== geracao || this.accessToken !== token)
-      return null;
+    if (this.geracao !== geracao) { await this.revogarAbandonada(token); return null; }
     if (!dados || typeof dados !== "object" ||
         !["administrador", "operador"].includes(dados.perfil) ||
         !Array.isArray(dados.dashboard) || !Array.isArray(dados.courses) ||
-        !Array.isArray(dados.students) || Date.now() >= this.expiresAt - 30000)
+        !Array.isArray(dados.students) || Date.now() >= expira - 30000 || Date.now() >= limite)
       throw new Error("Perfil, dados ou sessão inválidos");
-    this.perfil = dados.perfil;
     dados.relatorios = null;
     if (typeof Q_Painel_Relatorios !== "undefined") {
       try {
@@ -155,15 +191,21 @@ export default {
             Array.isArray(gerencial.matriculas_mensais)) dados.relatorios = gerencial;
       } catch (_) { /* Falha dos gráficos não deve negar acesso ao Dashboard. */ }
     }
-    this.snapshot = dados;
     // Apenas refresh token é persistido; access token fica em memória.
     if (typeof resposta.refresh_token === "string" && limite > Date.now()) {
-      await this.guardarRenovacao(resposta.refresh_token, limite);
+      const salvo = await this.guardarRenovacao(resposta.refresh_token, limite, geracao);
+      if (!salvo && this.geracao === geracao) throw new Error("Renovação não persistida");
     }
     if (this.geracao !== geracao) {
-      await this.descartarPersistencia();
+      await this.revogarAbandonada(token);
       return null;
     }
+    if (Date.now() >= limite || Date.now() >= expira - 30000) throw new Error("Sessão expirada");
+    this.accessToken = token;
+    this.expiresAt = expira;
+    this.limiteSessao = limite;
+    this.perfil = dados.perfil;
+    this.snapshot = dados;
     this.programarRenovacao(geracao);
     this.mensagem = "Painel autenticado: " + dados.perfil + ".";
     return {perfil: dados.perfil};
@@ -214,15 +256,16 @@ export default {
   async entrar(email, senha) {
     this.inicializado = true;
     this.limpar();
-    // Apaga qualquer sessão anterior antes de autenticar outra identidade.
-    await this.descartarPersistencia();
+    // Captura geracao antes de qualquer await, inclusive limpeza do storage.
     const geracao = this.geracao;
+    await this.descartarPersistencia(geracao);
+    if (this.geracao !== geracao) return null;
     this.mensagem = "Autenticando...";
     this.carregando = true;
     let etapa = "AUTENTICACAO";
     try {
       const resposta = await Q_Painel_Login.run({email, password: senha});
-      if (this.geracao !== geracao) return null;
+      if (this.geracao !== geracao) { await this.revogarAbandonada(resposta?.access_token); return null; }
       etapa = "CARREGAMENTO_PERFIL";
       const result = await this.aceitarSessao(
         resposta, geracao, Date.now() + this.duracaoPersistidaMs
@@ -294,8 +337,9 @@ export default {
   async sair() {
     const token = this.accessToken;
     this.limpar();
-    await this.descartarPersistencia();
-    this.mensagem = "Acesso local encerrado.";
+    const geracao = this.geracao;
+    const persistencia = await this.descartarPersistencia(geracao);
+    if (this.geracao === geracao) this.mensagem = persistencia ? "Acesso local encerrado." : "Acesso local encerrado; limpeza persistente não confirmada.";
     if (!token) return {local: true, remoto: false};
     try {
       const resposta = await Q_Painel_Logout.run({accessToken: token});
@@ -303,7 +347,7 @@ export default {
           (resposta.code || resposta.error)) throw new Error("Logout não confirmado");
       return {local: true, remoto: true};
     } catch (_) {
-      this.mensagem = "Acesso local encerrado; logout remoto não confirmado.";
+      if (this.geracao === geracao) this.mensagem = "Acesso local encerrado; logout remoto não confirmado.";
       return {local: true, remoto: false};
     }
   }
