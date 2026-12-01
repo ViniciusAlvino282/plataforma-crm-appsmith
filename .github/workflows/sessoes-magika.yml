@@ -1,0 +1,33 @@
+name: Regressao de sessoes Magika
+on:
+  push:
+    branches:
+      - fix/auditoria-sessoes-etapa15
+      - master
+    paths:
+      - 'pages/**/jsobjects/PainelSeguro/**'
+      - 'pages/**/jsobjects/AuthMagika/**'
+      - 'tests/unit/**'
+      - '.github/workflows/sessoes-magika.yml'
+  pull_request:
+    paths:
+      - 'pages/**/jsobjects/PainelSeguro/**'
+      - 'pages/**/jsobjects/AuthMagika/**'
+      - 'tests/unit/**'
+      - '.github/workflows/sessoes-magika.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22.16.0'
+      - name: Testes unitarios sem rede ou credenciais
+        run: node --test tests/unit/sessoes-concorrencia.test.cjs
