@@ -374,7 +374,7 @@ test('Restauracao F5: rota chega depois do perfil sem perder tentativa de retorn
   assert.doesNotMatch(js,/if\(!route\|\|!pages\[route\.page\]\)\{magikaRouteRestored=true;return\}/);
   assert.match(js,/if\(!route\|\|!pages\[route\.page\]\)return;/);
   assert.match(js,/window\.appsmith\?\.model\?\.magikaSavedRoute/);
-  assert.match(js,/function magikaHistoryPush\(\)\{\n if\(magikaHistoryRestoring\)return;\n magikaSaveRoute\(\);/);
+  assert.match(js,/function magikaHistoryPush\(\)\{\n if\(magikaHistoryRestoring\)return;\n \/\/[^\n]*\n magikaRouteRestored=true;\n magikaSaveRoute\(\);/);
   const fn=js.slice(js.indexOf('function magikaReadRoute(model){'),js.indexOf('let magikaHistoryRestoring=',js.indexOf('function magikaReadRoute(model){')));
   const state={restored:false,loadRequested:false};
   const run=new Function('page','saved','state','window','arr','coursePanel',
