@@ -126,6 +126,10 @@
       {
         "name": "cursoResultado",
         "value": "null"
+      },
+      {
+        "name": "investigacaoEmCurso",
+        "value": "false"
       }
     ]
   }
