@@ -792,9 +792,9 @@ export default {
   async executarInvestigacao(pedido) {
     const chave=pedido?.chave;
     if(typeof chave!=="string"||!/^[0-9a-f-]{36}$/i.test(chave))return {ok:false,codigo:"PEDIDO_INVALIDO"};
-    const geracao=this.geracao,sessao=PainelSeguro.geracao,token=PainelSeguro.accessToken;
+    const geracao=this.geracao,sessao=PainelSeguro.geracao,token=PainelSeguro.accessToken,perfil=PainelSeguro.perfil;
     const resultado=await this.processarInvestigacao(pedido);
-    if(geracao===this.geracao&&sessao===PainelSeguro.geracao&&token===PainelSeguro.accessToken&&this.autorizado()){
+    if(geracao===this.geracao&&sessao===PainelSeguro.geracao&&token===PainelSeguro.accessToken&&perfil===PainelSeguro.perfil&&this.autorizado()){
       this.investigacaoResposta={chave,...resultado};
     }
     return resultado;
