@@ -1,1 +1,1 @@
-{"p_acao":{{this.params.acao}},"p_pedido":{{this.params.pedido}},"p_dados":{{this.params.dados}}}
+{"p_acao":{{this.params.acao}},"p_pedido":{{this.params.pedido}},"p_payload":{{this.params.payload}}}

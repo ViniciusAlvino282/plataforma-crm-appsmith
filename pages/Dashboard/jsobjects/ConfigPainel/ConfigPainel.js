@@ -111,7 +111,7 @@ export default {
     if(this.adminResultado?.id===pedido.id&&this.adminResultado.ok===null)return false;
     this.adminResultado={id:pedido.id,ok:null};
     try{
-      const registro=await Q_Admin_Executar.run({accessToken,acao:pedido.acao,pedido:pedido.id,dados:pedido.dados});
+      const registro=await Q_Admin_Executar.run({accessToken,acao:pedido.acao,pedido:pedido.id,payload:JSON.stringify(pedido.dados)});
       if(!vigente())return false;
       if(!registro?.id)throw new Error("Resposta inválida");
       this.adminResultado={id:pedido.id,ok:true};

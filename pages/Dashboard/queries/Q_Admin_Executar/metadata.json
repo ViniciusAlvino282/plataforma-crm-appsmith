@@ -11,7 +11,7 @@
           "value": "application/json"
         }
       ],
-      "body": "{\"p_acao\":{{this.params.acao}},\"p_pedido\":{{this.params.pedido}},\"p_dados\":{{this.params.dados}}}\n",
+      "body": "{\"p_acao\":{{this.params.acao}},\"p_pedido\":{{this.params.pedido}},\"p_payload\":{{this.params.payload}}}\n",
       "bodyFormData": [],
       "encodeParamsToggle": true,
       "formData": {
