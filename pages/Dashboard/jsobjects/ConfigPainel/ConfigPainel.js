@@ -124,10 +124,10 @@ export default {
       const mensagens={
         "42501":"Sessão ou perfil sem autorização para esta operação.",
         "23505":"Já existe um registro ou uma solicitação com esses dados.",
-        "40001":"O registro foi alterado em outra sessão. Atualize a lista.",
-        "55000":"O estado ou os vínculos atuais impedem a operação.",
+        "PT412":"O registro foi alterado em outra sessão. Atualize a lista.",
+        "PT409":"O estado ou os vínculos atuais impedem a operação.",
         "22023":"Confira os campos e os vínculos informados.",
-        "P0002":"O registro selecionado não está disponível."
+        "PT404":"O registro selecionado não está disponível."
       };
       this.adminResultado={id:pedido.id,ok:false,mensagem:mensagens[codigo]||"Não foi possível confirmar a operação. Confira os dados e tente novamente."};
       return false;
