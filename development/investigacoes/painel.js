@@ -1,35 +1,43 @@
 // Executado dentro do bundle isolado do widget. Sem acesso à rede.
-function mountInvestigationPanel(root){
+function createInvestigationBridge({send,readSession,newId,timeout=12000}){
+ let pending=null;
+ const clear=()=>{if(pending){const p=pending;pending=null;clearTimeout(p.timer);p.reject(Error('SESSAO_ALTERADA'))}};
+ const receive=(model)=>{if(!pending)return;const session=readSession();if(!session?.authenticated||session.generation!==pending.generation||session.role!==pending.role){clear();return}const r=model?.investigacaoResposta;if(r?.chave!==pending.key)return;const p=pending;pending=null;clearTimeout(p.timer);if(r.ok===true)p.resolve(r.dados);else p.reject(Error('CONSULTA_FALHOU'))};
+ const call=(pedido)=>{const session=readSession();if(!session?.authenticated||pending)return Promise.reject(Error('ACESSO_NEGADO'));const key=newId();return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{if(pending?.key===key){pending=null;reject(Error('TEMPO_ESGOTADO'))}},timeout);pending={key,generation:session.generation,role:session.role,resolve,reject,timer};Promise.resolve().then(()=>{if(pending?.key===key)return send({...pedido,chave:key})}).catch(()=>{if(pending?.key===key){clearTimeout(timer);pending=null;reject(Error('CONSULTA_FALHOU'))}})})};
+ return {receive,clear,api:{clear,list:filtros=>call({acao:'listar',filtros}),history:notificacao=>call({acao:'historico',notificacao}),collection:(notificacao,colecao,filtros)=>call({acao:'colecao',notificacao,colecao,filtros}),request:formulario=>call({acao:'solicitar',formulario}),decide:formulario=>call({acao:'decidir',formulario})}};
+}
+
+function mountInvestigationPanel(root,live=null){
  const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n};
  const heading=el('h3','Investigações de notificações');root.append(heading);
  const notice=el('p','Funcionalidade bloqueada no Appsmith publicado. Ensaio somente com dados sintéticos.');
- root.append(notice);
+ root.append(notice);if(live)notice.textContent='Investigações administrativas — sem reenvio.';
  // A fixture jamais é habilitada dentro de uma instância Appsmith.
- if(window.appsmith || !['localhost','127.0.0.1'].includes(window.location.hostname) || new URLSearchParams(window.location.search).get('magikaInvestigationFixture')!=='1')return;
+ if(!live&&(window.appsmith || !['localhost','127.0.0.1'].includes(window.location.hostname) || new URLSearchParams(window.location.search).get('magikaInvestigationFixture')!=='1'))return;
  let sessionState={authenticated:false},controller=null,requestKey=null,requestSignature=null;
  let draft={attempt:'',reason:''},decisionDrafts={};
  const role=el('select');role.setAttribute('aria-label','Perfil de teste');
  for(const value of ['operador','administrador']){const o=el('option',value);o.value=value;role.append(o)}
  const toolbar=el('div');toolbar.className='magika-investigation-tools';
  const button=(label,fn,parent=toolbar)=>{const b=el('button',label);b.type='button';b.className='secondary-btn';b.onclick=fn;parent.append(b);return b};
- toolbar.append(role);
+ if(!live)toolbar.append(role);
  const body=el('div');body.setAttribute('aria-live','polite');
  const start=()=>{
   controller?.clear();requestKey=null;requestSignature=null;draft={attempt:'',reason:''};decisionDrafts={};classification=null;
-  sessionState={authenticated:true,role:role.value,token:'fixture-'+role.value};
-  const session=()=>sessionState;
-  const api=createInvestigations({rpc:fixture().rpc,session,enabled:true});
+  sessionState=live?live.readSession():{authenticated:true,role:role.value,token:'fixture-'+role.value};
+  const session=()=>live?live.readSession():sessionState;
+  const api=live?live.api:createInvestigations({rpc:fixture().rpc,session,enabled:true});
   controller=createController({api,session,newId:()=>crypto.randomUUID(),onChange:paint});
   controller.list();
  };
- button('Iniciar sessão sintética',start);
- button('Encerrar sessão sintética',()=>{sessionState={authenticated:false};controller?.clear();controller=null;requestKey=null;requestSignature=null;draft={attempt:'',reason:''};decisionDrafts={};paint()});
+ button(live?'Consultar investigações':'Iniciar sessão sintética',start);
+ if(!live)button('Encerrar sessão sintética',()=>{sessionState={authenticated:false};controller?.clear();controller=null;requestKey=null;requestSignature=null;draft={attempt:'',reason:''};decisionDrafts={};paint()});
  root.append(toolbar,body);
- root.magikaDispose=()=>{sessionState={authenticated:false};controller?.clear();controller=null;draft={attempt:'',reason:''};decisionDrafts={};requestKey=null;requestSignature=null;};
+ root.magikaDispose=()=>{live?.clear();sessionState={authenticated:false};controller?.clear();controller=null;draft={attempt:'',reason:''};decisionDrafts={};requestKey=null;requestSignature=null;};
  let classification=null;
  function paint(){
   body.replaceChildren();
-  if(!sessionState.authenticated||!controller){body.append(el('p','Nenhuma sessão sintética ativa.'));return}
+  if(!(live?live.readSession():sessionState).authenticated||!controller){body.append(el('p','Nenhuma sessão sintética ativa.'));return}
   const c=controller,s=c.state;
   const controls=el('div');controls.className='magika-investigation-tools';
   const filter=el('select');filter.setAttribute('aria-label','Classificação');
@@ -56,7 +64,7 @@ function mountInvestigationPanel(root){
   form.append(el('h4','Solicitar investigação'),attempt,reason);
   button('Solicitar investigação',()=>{const signature=JSON.stringify([s.selected,attempt.value,reason.value.trim()]);if(signature!==requestSignature){requestSignature=signature;requestKey=crypto.randomUUID()}c.request({attempt:attempt.value||null,justification:reason.value,requestId:requestKey})},form);
   body.append(form);
-  if(sessionState.role==='administrador'){
+  if((live?live.readSession():sessionState).role==='administrador'){
    for(const i of s.history.investigacoes){const row=el('div');const justification=el('textarea');justification.setAttribute('aria-label','Justificativa da decisão');justification.maxLength=500;justification.value=decisionDrafts[i.id]||'';justification.oninput=()=>{decisionDrafts[i.id]=justification.value};row.append(el('p','Investigação '+i.id),justification);button('Registrar decisão inconclusiva',()=>c.decide({investigation:i.id,justification:justification.value}),row);body.append(row)}
   }
  }
