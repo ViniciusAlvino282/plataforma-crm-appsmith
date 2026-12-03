@@ -40,8 +40,8 @@ function createController({api,session,newId,onChange=()=>{}}){
  function clear(){revision++;api.clear();update({rows:[],next:null,selected:null,history:null,collection:null,busy:false,error:null,notice:null})}
  async function run(task,apply){
   if(state.busy||!session()?.authenticated)return false;
-  const seq=++revision;const original=session();update({busy:true,error:null,notice:null});
-  try{const value=await task();if(seq!==revision)return false;const active=session();if(!active?.authenticated||active.token!==original.token||active.role!==original.role){clear();return false}update(apply(value));return true}
+  const seq=++revision;const original={...session()};update({busy:true,error:null,notice:null});
+  try{const value=await task();if(seq!==revision)return false;const active=session();if(!active?.authenticated||active.token!==original.token||active.role!==original.role||active.generation!==original.generation){clear();return false}update(apply(value));return true}
   catch(_){if(seq===revision)update({error:'Não foi possível concluir a ação. Consulte novamente.'});return false}
   finally{if(seq===revision)update({busy:false})}
  }

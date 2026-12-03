@@ -7,7 +7,7 @@ function createAuthenticatedTransport({readSession,send,enabled=false}){
  function clear(){generation++;}
  async function rpc(name,body,token){
   if(enabled!==true||!ALLOWED.has(name))throw Error('INTEGRACAO_BLOQUEADA');
-  const s=readSession();
+  const s={...readSession()};
   if(!s?.authenticated||!s.token||s.token!==token||!['administrador','operador'].includes(s.role)||!Number.isFinite(s.expiresAt)||s.expiresAt<=Date.now()+30000)throw Error('SESSAO_INVALIDA');
   if(name==='crm_decidir_investigacao_notificacao'&&(s.role!=='administrador'||body?.p_resultado!=='inconclusivo'))throw Error('ACESSO_NEGADO');
   if(busy)throw Error('CONSULTA_EM_CURSO');

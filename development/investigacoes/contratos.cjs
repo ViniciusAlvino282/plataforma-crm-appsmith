@@ -12,13 +12,13 @@ function createInvestigations({rpc,session,enabled=false}){
  let generation=0;
  function clear(){generation++}
  async function call(name,body,admin=false){
-  const s=session();
+  const s={...session()};
   if(!enabled||!s?.authenticated||!s.token||!['administrador','operador'].includes(s.role)||(admin&&s.role!=='administrador'))throw Error('ACESSO_NEGADO');
   const g=generation;
   let result;
   try{result=await rpc(name,body,s.token)}catch(_){throw Error('CONSULTA_FALHOU')}
   const now=session();
-  if(g!==generation||!now?.authenticated||now.token!==s.token||now.role!==s.role)throw Error('SESSAO_ALTERADA');
+  if(g!==generation||!now?.authenticated||now.token!==s.token||now.role!==s.role||now.generation!==s.generation)throw Error('SESSAO_ALTERADA');
   if(result&&typeof result==='object'&&!Array.isArray(result)&&(result.code||result.error))throw Error('CONSULTA_FALHOU');
   return result;
  }

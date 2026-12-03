@@ -10,3 +10,5 @@ test('concorrencia e troca de sessao',async()=>{let release;const {t,s,count}=se
 test('logout descarta resultado',async()=>{let release;const {t,s}=setup(true,()=>new Promise(r=>release=r));const p=t.rpc(name,{},'fixture');s.authenticated=false;t.clear();release([]);await assert.rejects(p,/ALTERADA/)});
 test('erro nao revela resposta bruta',async()=>{const {t}=setup(true,async()=>{throw Error('segredo sintetico')});await assert.rejects(t.rpc(name,{},'fixture'),e=>e.message==='RPC_INDISPONIVEL')});
 test('admin apenas inconclusivo',async()=>{const {t,s,count}=setup();s.role='administrador';await assert.rejects(t.rpc('crm_decidir_investigacao_notificacao',{p_resultado:'enviado'},'fixture'),/NEGADO/);await t.rpc('crm_decidir_investigacao_notificacao',{p_resultado:'inconclusivo'},'fixture');assert.equal(count(),1)});
+
+test('mudanca de token no mesmo objeto invalida retorno',async()=>{let release;const {t,s}=setup(true,()=>new Promise(r=>release=r));const p=t.rpc(name,{},'fixture');s.token='renovado';release([]);await assert.rejects(p,/ALTERADA/)});
