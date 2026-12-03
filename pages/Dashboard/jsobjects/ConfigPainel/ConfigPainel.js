@@ -20,6 +20,9 @@ export default {
   statusSeguranca: "",
   statusReinicio: "",
   minhasSessoes: [],
+  adminListas: {},
+  adminConsulta: null,
+  adminResultado: null,
 
   autorizado() {
     return PainelSeguro.autenticado() && ["administrador","operador"].includes(PainelSeguro.perfil);
@@ -55,6 +58,9 @@ export default {
     this.ultimoCursoId=null;
     this.cursoResultado=null;
     this.minhasSessoes = [];
+    this.adminListas={};
+    this.adminConsulta=null;
+    this.adminResultado=null;
   },
 
   dados() {
@@ -69,6 +75,63 @@ export default {
       preferencias:this.preferencias,usuarios:this.usuarios,solicitacoesReinicio:this.solicitacoesReinicio,
       statusSeguranca:this.statusSeguranca,statusReinicio:this.statusReinicio,minhasSessoes:this.minhasSessoes
     };
+  },
+
+  async consultarAdministracao(pedido) {
+    if(!this.autorizado())return false;
+    const conjuntos={
+      alunos:["alunos"],turmas:["turmas","cursos"],pagamentos:["pagamentos","alunos","produtos"],
+      matriculas:["matriculas"],remocoes:["remocoes","participacoes"]
+    };
+    const modulos=conjuntos[pedido?.modulo];
+    if(!modulos || !Array.isArray(modulos))return false;
+    const accessToken=PainelSeguro.accessToken,geracao=this.geracao;
+    const vigente=()=>this.geracao===geracao&&this.autorizado()&&PainelSeguro.accessToken===accessToken;
+    this.adminConsulta={id:pedido.id,modulo:pedido.modulo,ok:null};
+    try{
+      const listas=await Promise.all(modulos.map(async (modulo,i)=>{
+        const dados=await Q_Admin_Listar.run({accessToken,modulo,busca:i===0?String(pedido.busca||""):""});
+        if(!Array.isArray(dados))throw new Error("Consulta inválida");
+        return [modulo,dados];
+      }));
+      if(!vigente() || this.adminConsulta?.id!==pedido.id)return false;
+      this.adminListas={...this.adminListas,...Object.fromEntries(listas)};
+      this.adminConsulta={id:pedido.id,modulo:pedido.modulo,ok:true};
+      return true;
+    }catch(_){
+      if(vigente()&&this.adminConsulta?.id===pedido.id)this.adminConsulta={id:pedido.id,modulo:pedido.modulo,ok:false};
+      return false;
+    }
+  },
+
+  async executarAdministracao(pedido) {
+    if(!pedido?.id||!this.autorizado())return false;
+    const accessToken=PainelSeguro.accessToken,geracao=this.geracao;
+    const vigente=()=>this.geracao===geracao&&this.autorizado()&&PainelSeguro.accessToken===accessToken;
+    if(this.adminResultado?.id===pedido.id&&this.adminResultado.ok===null)return false;
+    this.adminResultado={id:pedido.id,ok:null};
+    try{
+      const registro=await Q_Admin_Executar.run({accessToken,acao:pedido.acao,pedido:pedido.id,dados:pedido.dados});
+      if(!vigente())return false;
+      if(!registro?.id)throw new Error("Resposta inválida");
+      this.adminResultado={id:pedido.id,ok:true};
+      await this.consultarAdministracao({id:pedido.id,modulo:pedido.modulo,busca:pedido.busca});
+      if(vigente())await PainelSeguro.atualizar();
+      return true;
+    }catch(erro){
+      if(!vigente())return false;
+      const codigo=String(erro?.code||erro?.error?.code||"");
+      const mensagens={
+        "42501":"Sessão ou perfil sem autorização para esta operação.",
+        "23505":"Já existe um registro ou uma solicitação com esses dados.",
+        "40001":"O registro foi alterado em outra sessão. Atualize a lista.",
+        "55000":"O estado ou os vínculos atuais impedem a operação.",
+        "22023":"Confira os campos e os vínculos informados.",
+        "P0002":"O registro selecionado não está disponível."
+      };
+      this.adminResultado={id:pedido.id,ok:false,mensagem:mensagens[codigo]||"Não foi possível confirmar a operação. Confira os dados e tente novamente."};
+      return false;
+    }
   },
 
   async carregar(botSelecionado) {

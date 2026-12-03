@@ -122,6 +122,18 @@
       {
         "name": "cursoConteudoSituacao",
         "value": "\"\""
+      },
+      {
+        "name": "adminListas",
+        "value": "{}"
+      },
+      {
+        "name": "adminConsulta",
+        "value": "null"
+      },
+      {
+        "name": "adminResultado",
+        "value": "null"
       }
     ]
   }
