@@ -130,6 +130,10 @@
       {
         "name": "investigacaoEmCurso",
         "value": "false"
+      },
+      {
+        "name": "investigacaoResposta",
+        "value": "null"
       }
     ]
   }

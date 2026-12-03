@@ -8,6 +8,7 @@ export default {
   carregando: false,
   geracao: 0,
   investigacaoEmCurso: false,
+  investigacaoResposta: null,
   gerais: null,
   auditoriaConfig: [],
   carregamentoGeral: "",
@@ -28,6 +29,7 @@ export default {
 
   limpar() {
     this.geracao += 1;
+    this.investigacaoResposta=null;
     this.bots = [];
     this.modelos = [];
     this.botId = "";
@@ -788,6 +790,17 @@ export default {
   },
 // Portao versionado: liberar somente apos homologacao integrada e autorizacao.
   async executarInvestigacao(pedido) {
+    const chave=pedido?.chave;
+    if(typeof chave!=="string"||!/^[0-9a-f-]{36}$/i.test(chave))return {ok:false,codigo:"PEDIDO_INVALIDO"};
+    const geracao=this.geracao,sessao=PainelSeguro.geracao,token=PainelSeguro.accessToken;
+    const resultado=await this.processarInvestigacao(pedido);
+    if(geracao===this.geracao&&sessao===PainelSeguro.geracao&&token===PainelSeguro.accessToken&&this.autorizado()){
+      this.investigacaoResposta={chave,...resultado};
+    }
+    return resultado;
+  },
+
+  async processarInvestigacao(pedido) {
     const habilitado=false;
     if(!habilitado)return {ok:false,codigo:"INTEGRACAO_BLOQUEADA"};
     if(!this.autorizado())return {ok:false,codigo:"ACESSO_NEGADO"};

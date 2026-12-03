@@ -5,7 +5,7 @@
   "borderWidth": "1",
   "bottomRow": 176,
   "boxShadow": "{{appsmith.theme.boxShadow.appBoxShadow}}",
-  "defaultModel": "{{Object.assign({}, PainelSeguro.autenticado() && PainelSeguro.snapshot ? PainelSeguro.snapshot : {dashboard:[],students:[],courses:[],access:[],accessUpcoming:[],payments:[],groups:[],notifications:[],operations:[]}, {investigacoesHabilitadas: false, configPanel: ConfigPainel.dados(), coursePanel: ConfigPainel.cursosDados(), magikaSavedRoute: appsmith.store?.magika_route_v1 || null, magikaLoginRevision: PainelSeguro.loginRevision || null, magikaCourseSnapshot: appsmith.store?.magika_curso_snapshot_v1 || null, magikaSavedTheme: appsmith.store?.magika_tema_v1 || null, magikaDataRevision: appsmith.store?.magika_cursos_revisao_v1 || 0})}}",
+  "defaultModel": "{{Object.assign({}, PainelSeguro.autenticado() && PainelSeguro.snapshot ? PainelSeguro.snapshot : {dashboard:[],students:[],courses:[],access:[],accessUpcoming:[],payments:[],groups:[],notifications:[],operations:[]}, {investigacoesHabilitadas: false, investigacaoResposta: PainelSeguro.autenticado() ? ConfigPainel.investigacaoResposta : null, configPanel: ConfigPainel.dados(), coursePanel: ConfigPainel.cursosDados(), magikaSavedRoute: appsmith.store?.magika_route_v1 || null, magikaLoginRevision: PainelSeguro.loginRevision || null, magikaCourseSnapshot: appsmith.store?.magika_curso_snapshot_v1 || null, magikaSavedTheme: appsmith.store?.magika_tema_v1 || null, magikaDataRevision: appsmith.store?.magika_cursos_revisao_v1 || 0})}}",
   "dynamicBindingPathList": [
     {
       "key": "theme"
