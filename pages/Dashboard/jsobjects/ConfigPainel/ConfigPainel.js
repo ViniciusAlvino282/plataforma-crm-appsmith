@@ -116,7 +116,6 @@ export default {
       if(!registro?.id)throw new Error("Resposta inválida");
       this.adminResultado={id:pedido.id,ok:true};
       await this.consultarAdministracao({id:pedido.id,modulo:pedido.modulo,busca:pedido.busca});
-      if(vigente())await PainelSeguro.atualizar();
       return true;
     }catch(erro){
       if(!vigente())return false;
