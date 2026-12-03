@@ -35,13 +35,13 @@ function fixture(){
  return {rpc};
 }
 function createController({api,session,newId,onChange=()=>{}}){
- let revision=0;let state={rows:[],next:null,selected:null,history:null,collection:null,busy:false,error:null};
+ let revision=0;let state={rows:[],next:null,selected:null,history:null,collection:null,busy:false,error:null,notice:null};
  const update=p=>{state={...state,...p};onChange(state)};
- function clear(){revision++;api.clear();update({rows:[],next:null,selected:null,history:null,collection:null,busy:false,error:null})}
+ function clear(){revision++;api.clear();update({rows:[],next:null,selected:null,history:null,collection:null,busy:false,error:null,notice:null})}
  async function run(task,apply){
   if(state.busy||!session()?.authenticated)return false;
-  const seq=++revision;update({busy:true,error:null});
-  try{const value=await task();if(seq!==revision)return false;update(apply(value));return true}
+  const seq=++revision;const original=session();update({busy:true,error:null,notice:null});
+  try{const value=await task();if(seq!==revision)return false;const active=session();if(!active?.authenticated||active.token!==original.token||active.role!==original.role){clear();return false}update(apply(value));return true}
   catch(_){if(seq===revision)update({error:'Não foi possível concluir a ação. Consulte novamente.'});return false}
   finally{if(seq===revision)update({busy:false})}
  }
@@ -49,8 +49,8 @@ function createController({api,session,newId,onChange=()=>{}}){
  list(classification=null,after=null){return run(()=>api.list({classification,after}),p=>({rows:p.rows,next:p.next,classification,selected:null,history:null,collection:null}))},
  open(notification){if(!state.rows.some(r=>r.notificacao_id===notification))return false;return run(()=>api.history(notification),h=>({selected:h?notification:null,history:h,collection:null}))},
  collection(name,attempt=null,after=null){const n=state.selected;if(!n)return false;return run(()=>api.collection(n,name,{attempt,after}),p=>({collection:{name,attempt,...p}}))},
- request({attempt=null,justification,requestId=newId()}){const n=state.selected;if(!n)return false;return run(async()=>{await api.request({requestId,notification:n,attempt,justification});return api.history(n)},history=>({history,collection:null}))},
- decide({investigation,justification,evidence=[]}){const n=state.selected;if(session()?.role!=='administrador'||!n||!state.history?.investigacoes.some(i=>i.id===investigation))return false;return run(async()=>{await api.decide({investigation,justification,evidence});return api.history(n)},history=>({history,collection:null}))}
+ request({attempt=null,justification,requestId=newId()}){const n=state.selected;if(!n)return false;return run(async()=>{await api.request({requestId,notification:n,attempt,justification});return api.history(n)},history=>({history,collection:null,notice:'Investigação registrada.'}))},
+ decide({investigation,justification,evidence=[]}){const n=state.selected;if(session()?.role!=='administrador'||!n||!state.history?.investigacoes.some(i=>i.id===investigation))return false;return run(async()=>{await api.decide({investigation,justification,evidence});return api.history(n)},history=>({history,collection:null,notice:'Decisão inconclusiva registrada.'}))}
  };
 }
 module.exports={fixture,createController,uuid,createInvestigations};

@@ -16,3 +16,15 @@ jobs:
           node-version: '24'
       - run: node --test development/investigacoes/*.test.cjs
       - run: node --test tests/*.test.cjs
+  navegador-fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    needs: contratos
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --no-package-lock --ignore-scripts @playwright/test@1.65.1
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test -c playwright.config.cjs tests/e2e/investigacoes-local.spec.cjs tests/e2e/pagination-local.spec.cjs tests/e2e/module-lists.spec.cjs tests/e2e/full-width-responsive.spec.cjs tests/e2e/dashboard-relatorios.spec.cjs
