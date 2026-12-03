@@ -397,14 +397,24 @@ export default {
     }catch(_){this.botStatus="Edição bloqueada ou não confirmada; não altere bot operacional.";return false;}
   },
 
-  async carregarSeguranca() {
+  async carregarSeguranca(somentePreferencias = false) {
     if(!this.autorizado())return false;
     const token=PainelSeguro.accessToken,geracao=this.geracao;
+    if(!this.preferencias){
+      try{
+        const pref=await Q_Config_Prefs.run({accessToken:token});
+        if(this.geracao!==geracao || !this.autorizado() || PainelSeguro.accessToken!==token)return false;
+        if(!["claro","escuro"].includes(pref?.tema) ||
+           !["normal","grande","extra_grande"].includes(pref?.tamanho_fonte))
+          throw new Error("Preferências inválidas");
+        this.preferencias={tema:pref.tema,tamanho_fonte:pref.tamanho_fonte};
+      }catch(_){
+        if(this.geracao===geracao && PainelSeguro.accessToken===token)
+          this.statusSeguranca="Não foi possível consultar as preferências pessoais.";
+      }
+    }
+    if(somentePreferencias)return Boolean(this.preferencias);
     try{
-      const pref=await Q_Config_Prefs.run({accessToken:token});
-      if(this.geracao!==geracao || !this.autorizado() || PainelSeguro.accessToken!==token)return false;
-      if(!pref || typeof pref!=="object" || pref.code)throw new Error("Preferências inválidas");
-      this.preferencias={tema:pref.tema,tamanho_fonte:pref.tamanho_fonte};
       const sessoes=await Q_Config_MinhasSessoes.run({accessToken:token});
       if(this.geracao!==geracao || !this.autorizado() || token!==PainelSeguro.accessToken)return false;
       if(!Array.isArray(sessoes))throw new Error("Sessões inválidas");
@@ -419,7 +429,7 @@ export default {
         if(!Array.isArray(users))throw new Error("Lista inválida");
         this.usuarios=users.map(u=>({email:u.email,perfil:u.perfil,ativo:u.ativo,usuario_id:u.usuario_id}));
       }
-      this.statusSeguranca="Preferências e autorizações consultadas.";
+      this.statusSeguranca=this.preferencias?"Preferências e autorizações consultadas.":"Não foi possível consultar as preferências pessoais.";
       return true;
     }catch(_){this.statusSeguranca="Falha na consulta de preferências ou usuários.";return false;}
   },

@@ -153,6 +153,10 @@ export default {
             Array.isArray(gerencial.matriculas_mensais)) dados.relatorios = gerencial;
       } catch (_) { /* Falha dos gráficos não deve negar acesso ao Dashboard. */ }
     }
+    if (typeof ConfigPainel !== "undefined") {
+      await ConfigPainel.carregarSeguranca(true);
+      if (this.geracao !== geracao || this.accessToken !== token) return null;
+    }
     this.snapshot = dados;
     // Apenas refresh token é persistido; access token fica em memória.
     if (typeof resposta.refresh_token === "string" && limite > Date.now()) {
