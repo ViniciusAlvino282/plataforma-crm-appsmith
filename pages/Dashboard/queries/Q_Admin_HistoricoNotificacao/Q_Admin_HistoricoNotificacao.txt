@@ -1,1 +1,1 @@
-{{this.params.corpo}}
+{"p_notificacao_id":{{this.params.notificacaoId}},"p_limite":50,"p_apos":null}

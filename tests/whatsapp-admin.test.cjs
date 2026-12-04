@@ -34,9 +34,9 @@ test('operador não consulta capacidade ou histórico nem enfileira comunicados'
 
 test('comunicação exige confirmação e mantém o mesmo pedido após resposta incerta', async () => {
   const chamadas = [];
-  const { config } = fixture('administrador', ({ accessToken, corpo }) => {
+  const { config } = fixture('administrador', ({ accessToken, ...parametros }) => {
     assert.equal(accessToken, 'jwt-sintetico');
-    chamadas.push(JSON.parse(corpo));
+    chamadas.push(parametros);
     if (chamadas.length === 1) throw new Error('resposta indisponível');
     return notificacao;
   });
@@ -45,7 +45,7 @@ test('comunicação exige confirmação e mantém o mesmo pedido após resposta 
   assert.equal(config.waAdmin.envio.rejeitado, false);
   assert.equal(await config.executarAdministracao(envio), true);
   assert.deepEqual(chamadas, Array.from({ length: 2 }, () => ({
-    p_turma_id: turma, p_modelo: 'modelo_aprovado', p_pedido: pedido
+    turma, modelo: 'modelo_aprovado', pedido
   })));
   assert.equal(config.waAdmin.envio.notificacaoId, notificacao);
 });

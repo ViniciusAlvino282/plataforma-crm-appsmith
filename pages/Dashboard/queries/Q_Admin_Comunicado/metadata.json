@@ -11,7 +11,7 @@
           "value": "application/json"
         }
       ],
-      "body": "{{this.params.corpo}}\n",
+      "body": "{\"p_turma_id\":{{this.params.turma}},\"p_modelo\":{{this.params.modelo}},\"p_pedido\":{{this.params.pedido}}}\n",
       "bodyFormData": [],
       "encodeParamsToggle": true,
       "formData": {

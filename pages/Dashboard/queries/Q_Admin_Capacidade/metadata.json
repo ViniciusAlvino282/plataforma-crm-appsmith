@@ -11,7 +11,7 @@
           "value": "application/json"
         }
       ],
-      "body": "{{this.params.corpo}}\n",
+      "body": "{\"p_limite\":100}\n",
       "bodyFormData": [],
       "encodeParamsToggle": true,
       "formData": {
@@ -51,9 +51,6 @@
     "dynamicBindingPathList": [
       {
         "key": "headers[0].value"
-      },
-      {
-        "key": "body"
       }
     ],
     "name": "Q_Admin_Capacidade",

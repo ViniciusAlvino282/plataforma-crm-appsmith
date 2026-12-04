@@ -1,1 +1,1 @@
-{{this.params.corpo}}
+{"p_turma_id":{{this.params.turma}},"p_modelo":{{this.params.modelo}},"p_pedido":{{this.params.pedido}}}

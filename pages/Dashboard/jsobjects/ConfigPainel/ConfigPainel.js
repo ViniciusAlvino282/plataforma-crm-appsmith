@@ -96,14 +96,12 @@ export default {
           const lista=await Q_Admin_Listar.run({accessToken,modulo:'turmas',busca:String(pedido.busca||'').slice(0,180)});
           dados=lista.map(t=>({id:t.id,nome:t.nome,curso:t.curso}));
         }else if(tipo==='capacidade'){
-          dados=await Q_Admin_Capacidade.run({accessToken,corpo:JSON.stringify({p_limite:100})});
+          dados=await Q_Admin_Capacidade.run({accessToken});
           if(!Array.isArray(dados))throw new Error('Consulta inválida');
         }else{
           const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
           if(!uuid.test(pedido.notificacaoId))throw new Error('Identificador inválido');
-          const resultado=await Q_Admin_HistoricoNotificacao.run({accessToken,corpo:JSON.stringify({
-            p_notificacao_id:pedido.notificacaoId,p_limite:50,p_apos:null
-          })});
+          const resultado=await Q_Admin_HistoricoNotificacao.run({accessToken,notificacaoId:pedido.notificacaoId});
           dados=resultado?{status:resultado.status,tentativas:resultado.tentativas.map(t=>({
             tentativa:t.tentativa,marcador:t.marcador,retorno_local:t.retorno_local,
             evidencias:(t.evidencias||[]).map(e=>({fase:e.fase,registrado_em:e.registrado_em}))
@@ -155,9 +153,7 @@ export default {
       const guardar=estado=>{this.waAdmin={...this.waAdmin,envio:{id:pedido.id,...estado}}};
       guardar({ok:null});
       try{
-        const id=await Q_Admin_Comunicado.run({accessToken,corpo:JSON.stringify({
-          p_turma_id:turma,p_modelo:modelo,p_pedido:pedido.id
-        })});
+        const id=await Q_Admin_Comunicado.run({accessToken,turma,modelo,pedido:pedido.id});
         if(!vigente()||PainelSeguro.perfil!=='administrador')return false;
         if(typeof id!=='string'||!uuid.test(id))throw new Error('Resposta inválida');
         guardar({ok:true,notificacaoId:id});
