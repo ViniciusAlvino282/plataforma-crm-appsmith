@@ -134,6 +134,10 @@
       {
         "name": "adminResultado",
         "value": "null"
+      },
+      {
+        "name": "waAdmin",
+        "value": "{}"
       }
     ]
   }

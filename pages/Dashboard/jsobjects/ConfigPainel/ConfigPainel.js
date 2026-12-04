@@ -23,6 +23,7 @@ export default {
   adminListas: {},
   adminConsulta: null,
   adminResultado: null,
+  waAdmin: {},
 
   autorizado() {
     return PainelSeguro.autenticado() && ["administrador","operador"].includes(PainelSeguro.perfil);
@@ -61,6 +62,7 @@ export default {
     this.adminListas={};
     this.adminConsulta=null;
     this.adminResultado=null;
+    this.waAdmin={};
   },
 
   dados() {
@@ -79,6 +81,42 @@ export default {
 
   async consultarAdministracao(pedido) {
     if(!this.autorizado())return false;
+    if(pedido?.modulo==='whatsappAdmin'){
+      if(PainelSeguro.perfil!=='administrador')return false;
+      const tipo=pedido.consulta, accessToken=PainelSeguro.accessToken, geracao=this.geracao;
+      if(!['capacidade','turmas','historico'].includes(tipo))return false;
+      const vigente=()=>this.geracao===geracao&&this.autorizado()&&
+        PainelSeguro.perfil==='administrador'&&PainelSeguro.accessToken===accessToken&&
+        this.waAdmin[tipo]?.id===pedido.id;
+      const guardar=(estado)=>{this.waAdmin={...this.waAdmin,[tipo]:{id:pedido.id,...estado}}};
+      guardar({ok:null});
+      try{
+        let dados;
+        if(tipo==='turmas'){
+          const lista=await Q_Admin_Listar.run({accessToken,modulo:'turmas',busca:String(pedido.busca||'').slice(0,180)});
+          dados=lista.map(t=>({id:t.id,nome:t.nome,curso:t.curso}));
+        }else if(tipo==='capacidade'){
+          dados=await Q_Admin_Capacidade.run({accessToken,corpo:JSON.stringify({p_limite:100})});
+          if(!Array.isArray(dados))throw new Error('Consulta inválida');
+        }else{
+          const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+          if(!uuid.test(pedido.notificacaoId))throw new Error('Identificador inválido');
+          const resultado=await Q_Admin_HistoricoNotificacao.run({accessToken,corpo:JSON.stringify({
+            p_notificacao_id:pedido.notificacaoId,p_limite:50,p_apos:null
+          })});
+          dados=resultado?{status:resultado.status,tentativas:resultado.tentativas.map(t=>({
+            tentativa:t.tentativa,marcador:t.marcador,retorno_local:t.retorno_local,
+            evidencias:(t.evidencias||[]).map(e=>({fase:e.fase,registrado_em:e.registrado_em}))
+          }))}:null;
+        }
+        if(!vigente())return false;
+        guardar({ok:true,dados});
+        return true;
+      }catch(_){
+        if(vigente())guardar({ok:false});
+        return false;
+      }
+    }
     const conjuntos={
       alunos:["alunos"],turmas:["turmas","cursos"],pagamentos:["pagamentos","alunos","produtos"],
       matriculas:["matriculas"],remocoes:["remocoes","participacoes"]
@@ -108,6 +146,29 @@ export default {
     if(!pedido?.id||!this.autorizado())return false;
     const accessToken=PainelSeguro.accessToken,geracao=this.geracao;
     const vigente=()=>this.geracao===geracao&&this.autorizado()&&PainelSeguro.accessToken===accessToken;
+    if(pedido.acao==='enfileirar_comunicado'){
+      const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+      const {turma,modelo}=pedido.dados||{};
+      if(PainelSeguro.perfil!=='administrador'||!uuid.test(pedido.id)||!uuid.test(turma)||
+         typeof modelo!=='string'||!/^[A-Za-z0-9_-]{1,100}$/.test(modelo)||pedido.confirmado!==true)return false;
+      if(this.waAdmin.envio?.ok===null)return false;
+      const guardar=estado=>{this.waAdmin={...this.waAdmin,envio:{id:pedido.id,...estado}}};
+      guardar({ok:null});
+      try{
+        const id=await Q_Admin_Comunicado.run({accessToken,corpo:JSON.stringify({
+          p_turma_id:turma,p_modelo:modelo,p_pedido:pedido.id
+        })});
+        if(!vigente()||PainelSeguro.perfil!=='administrador')return false;
+        if(typeof id!=='string'||!uuid.test(id))throw new Error('Resposta inválida');
+        guardar({ok:true,notificacaoId:id});
+        return true;
+      }catch(erro){
+        if(!vigente()||PainelSeguro.perfil!=='administrador')return false;
+        const code=String(erro?.code||erro?.error?.code||'');
+        guardar({ok:false,rejeitado:['42501','22023'].includes(code)});
+        return false;
+      }
+    }
     if(this.adminResultado?.id===pedido.id&&this.adminResultado.ok===null)return false;
     this.adminResultado={id:pedido.id,ok:null};
     try{
