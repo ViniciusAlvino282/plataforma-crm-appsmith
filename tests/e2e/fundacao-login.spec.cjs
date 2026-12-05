@@ -93,7 +93,9 @@ test('login mobile: erro seguro, foco e senha limpa',async({page})=>{
 });
 test('login: export autocontido inclui exatamente o WebP aprovado',()=>{
   const encoded=fs.readFileSync(path.join(__dirname,'../../login-hero.webp')).toString('base64');
+  const logo=fs.readFileSync(path.join(__dirname,'../../magika-logo.png')).toString('base64');
   for(const source of [login.srcDoc,login.uncompiledSrcDoc]){
+    expect(source.html.match(/class="login-logo" alt="" src="([^"]+)"/)?.[1]).toBe('data:image/png;base64,'+logo);
     expect(source.html.match(/class="login-hero" src="([^"]+)"/)?.[1]).toBe('data:image/webp;base64,'+encoded);
     expect(source.html).not.toMatch(/<canvas|aura-reference|data-rune|login-orbit/);
     expect(source.js).not.toMatch(/requestAnimationFrame|cancelAnimationFrame/);
@@ -108,6 +110,16 @@ for(const [width,height] of [[1366,768],[1920,1080],[360,800],[390,844],[430,932
     await mountLogin(page);
     await page.evaluate(()=>crmTest.restore());
     await expect(page.locator('.login-logo')).toBeVisible();
+    const logo=page.locator('.login-logo');
+    expect(await logo.evaluate(async img=>{
+      await img.decode();
+      const canvas=document.createElement('canvas');
+      canvas.width=img.naturalWidth;
+      canvas.height=img.naturalHeight;
+      const context=canvas.getContext('2d');
+      context.drawImage(img,0,0);
+      return [img.naturalWidth,img.naturalHeight,context.getImageData(0,0,1,1).data[3],getComputedStyle(img).objectFit];
+    })).toEqual([312,305,0,'contain']);
     const hero=page.locator('.login-hero');
     expect(await hero.evaluate(async img=>{
       await img.decode();
