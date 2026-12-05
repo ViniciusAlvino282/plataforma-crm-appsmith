@@ -85,7 +85,10 @@ test('login mobile: erro seguro, foco e senha limpa',async({page})=>{
   await mountLogin(page);
   await page.evaluate(()=>crmTest.restore());
   await expect(page.getByAltText('Logo Magika CRM')).toBeVisible();
-  await expect(page.locator('.login-art')).toBeHidden();
+  await expect(page.locator('.login-art')).toHaveClass(/has-art/);
+  await expect(page.locator('.login-hat')).toBeVisible();
+  expect(await page.locator('.login-hat').evaluate(img=>img.complete && img.naturalWidth>0)).toBe(true);
+  expect(await page.locator('.login-aura').evaluate(svg=>svg.animationsPaused())).toBe(true);
   expect(await page.locator('.login').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length)).toBe(1);
   await submit(page,'operador@example.invalid','senha-errada');
   await expect(page.locator('#login-feedback')).toContainText(/credenciais|e-mail|senha/i);
@@ -93,6 +96,25 @@ test('login mobile: erro seguro, foco e senha limpa',async({page})=>{
   await expect(page.getByLabel('Senha',{exact:true})).toHaveValue('');
   await page.getByRole('button',{name:'Mostrar senha'}).click();
   await expect(page.getByLabel('Senha',{exact:true})).toHaveAttribute('type','text');
+});
+test('login: arte embutida, sequência rúnica e composição sem corte',async({page})=>{
+  await page.setViewportSize({width:1366,height:522});
+  await mountLogin(page);
+  await page.evaluate(()=>crmTest.restore());
+  await expect(page.locator('.login-art')).toHaveClass(/has-art/);
+  await expect(page.locator('.login-hat')).toBeVisible();
+  expect(await page.locator('.login-hat').evaluate(img=>img.src.startsWith('data:image/webp;base64,') && img.naturalWidth>0)).toBe(true);
+  expect((await page.locator('[data-rune]').evaluateAll(nodes=>nodes.map(n=>n.dataset.rune))).join('')).toBe('ᛗᚨᚷᛁᚲᚨ');
+  expect(await page.locator('.login').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length)).toBe(2);
+  const brand=await page.locator('.login-brand').boundingBox();
+  const form=await page.locator('#magika-login').boundingBox();
+  expect(brand.y).toBeGreaterThanOrEqual(0);
+  expect(form.y+form.height).toBeLessThanOrEqual(522);
+  await page.setViewportSize({width:390,height:800});
+  const art=await page.locator('.login-art').boundingBox();
+  const heading=await page.locator('#login-heading').boundingBox();
+  expect(art.y+art.height).toBeLessThanOrEqual(heading.y+1);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 test('temas e estados mantêm contraste de texto WCAG AA nos pares do painel',async({page})=>{
   await page.setContent('<style>'+dashboard.css+'</style><main class="app"><div class="content"></div></main>');
