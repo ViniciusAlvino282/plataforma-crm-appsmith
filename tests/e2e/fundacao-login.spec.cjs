@@ -88,7 +88,11 @@ test('login mobile: erro seguro, foco e senha limpa',async({page})=>{
   await expect(page.locator('.login-art')).toHaveClass(/has-art/);
   await expect(page.locator('.login-hat')).toBeVisible();
   expect(await page.locator('.login-hat').evaluate(img=>img.complete && img.naturalWidth>0)).toBe(true);
-  expect(await page.locator('.login-aura').evaluate(svg=>svg.animationsPaused())).toBe(true);
+  await expect(page.locator('.aura-fallback')).toBeVisible();
+  await expect(page.locator('.login-aura')).toBeVisible();
+  const before=await page.locator('[data-rune]').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('transform')));
+  await page.waitForTimeout(250);
+  expect(await page.locator('[data-rune]').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('transform')))).toEqual(before);
   expect(await page.locator('.login').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length)).toBe(1);
   await submit(page,'operador@example.invalid','senha-errada');
   await expect(page.locator('#login-feedback')).toContainText(/credenciais|e-mail|senha/i);
