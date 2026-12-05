@@ -35,17 +35,20 @@ async function mountLogin(page){
       async(key,value)=>{storage[key]=value;},async key=>{delete storage[key];});
     let active=create();
     let onChange=()=>{};
-    const state=()=>({ready:active.inicializado,restoring:active.restaurando,loading:active.carregando,message:active.mensagem});
+    let hostHeight;
+    const state=()=>({ready:active.inicializado,restoring:active.restaurando,loading:active.carregando,message:active.mensagem,hostHeight});
     const publish=()=>{window.appsmith.model=state();onChange(window.appsmith.model);};
     const invoke=new Function('PainelSeguro','email','password','return '+action.slice(2,-2));
-    window.appsmith={model:state(),onReady:cb=>cb(),onModelChange:cb=>{onChange=cb;},
+    window.appsmith={mode:"DEPLOYED",model:state(),onReady:cb=>cb(),onModelChange:cb=>{onChange=cb;},
       triggerEvent:async(name,{email,password})=>{
+        if(name==='onTema')return;
         if(name!=='onEntrar')throw Error('Evento inesperado');
         await invoke(active,email,password);
         publish();
       }
     };
     window.crmTest={
+      resizeHost:height=>{hostHeight=height;publish();},
       restore:async()=>{active=create();const restoring=active.restaurar();publish();await restoring;publish();},
       logout:async()=>{await active.sair();publish();},
       getState:()=>({authenticated:active.autenticado(),snapshot:active.snapshot,
@@ -158,6 +161,26 @@ for(const [width,height] of [[1366,768],[1920,1080],[360,800],[390,844],[430,932
     }
   });
 }
+test('login acompanha a altura informada pelo host e mantém conteúdo em tela estreita',async({page})=>{
+  await page.setViewportSize({width:1366,height:768});
+  await mountLogin(page);
+  await page.evaluate(()=>crmTest.restore());
+  const login=page.locator('.login');
+  for(const height of [768,600]){
+    await page.evaluate(value=>crmTest.resizeHost(value),height);
+    const size=await login.boundingBox();
+    expect(size.height).toBeLessThanOrEqual(height);
+    expect(size.height).toBeGreaterThanOrEqual(height-20);
+    const summary=await page.locator('.login-summary').boundingBox();
+    expect(summary.y+summary.height).toBeLessThanOrEqual(size.height);
+  }
+  await page.setViewportSize({width:360,height:640});
+  await page.evaluate(()=>crmTest.resizeHost(640));
+  const submit=page.getByRole('button',{name:'Entrar',exact:true});
+  await submit.scrollIntoViewIfNeeded();
+  await expect(submit).toBeInViewport();
+  await expect(submit).toBeEnabled();
+});
 test('temas e estados mantêm contraste de texto WCAG AA nos pares do painel',async({page})=>{
   await page.setContent('<style>'+dashboard.css+'</style><main class="app"><div class="content"></div></main>');
   const pairs=await page.evaluate(()=>{
