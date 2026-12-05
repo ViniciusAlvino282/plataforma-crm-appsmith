@@ -193,7 +193,7 @@
   "onConfigSolicitarReinicio": "{{ConfigPainel.solicitarReinicio(Custom1.model.configReinicioPedido)}}",
   "onConfigDecidirReinicio": "{{ConfigPainel.decidirReinicio(Custom1.model.configReinicioDecisao)}}",
   "onConfigAlterarUsuario": "{{ConfigPainel.alterarUsuario(Custom1.model.configUserChange)}}",
-  "onPainelSair": "{{PainelSeguro.sair().then(() => resetWidget('InputPainelSenha', true))}}",
+  "onPainelSair": "{{PainelSeguro.sair()}}",
   "onPainelAtualizar": "{{PainelSeguro.atualizar()}}",
   "onCursosCarregar": "{{ConfigPainel.carregarCursos().then(() => storeValue('magika_cursos_revisao_v1', Date.now(), false))}}",
   "onCursoSalvar": "{{ConfigPainel.salvarCurso(Custom1.model.courseDraft)}}",

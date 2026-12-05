@@ -33,66 +33,19 @@ async function widgetFrame(page){
   },{timeout:30000,message:'Custom Widget não foi localizado na versão publicada'}).toBe(true);
   return found;
 }
-// Prefere o widget de login nomeado pelo Appsmith, sem depender do accessible name.
-// O texto "Entrar" pode estar em um elemento interno não anunciado como botão.
-// Diagnóstico não imprime email, senha, conteúdo de inputs ou dados de alunos.
-async function findLoginAction(page){
-  const selectors=[
-    page.locator('[data-widgetname="BtnPainelEntrar"] button'),
-    page.locator('[data-widgetname="BtnPainelEntrar"] [role="button"]'),
-    page.locator('[data-widgetname="BtnPainelEntrar"]'),
-    page.getByText('Entrar',{exact:true}),
-    page.getByRole('button',{name:/entrar/i})
-  ];
-  for(const candidate of selectors){
-    if(await candidate.count()){
-      for(let i=0;i<Math.min(3,await candidate.count());i++){
-        const item=candidate.nth(i);
-        if(await item.isVisible())return item;
-      }
-    }
-  }
-  const diagnostics=await page.evaluate(()=>{
-    const named=document.querySelectorAll('[data-widgetname="BtnPainelEntrar"]').length;
-    const buttons=Array.from(document.querySelectorAll('button,[role="button"]'));
-    const visible=buttons.filter(el=>Boolean(el.getClientRects().length)).length;
-    return {namedWidgetCount:named,buttonElements:buttons.length,visibleButtonElements:visible,
-      loginEmailVisible:Boolean(document.querySelector('input[type="email"]')?.getClientRects().length)};
-  });
-  throw new Error('Ação de entrada não localizada na tela publicada. Diagnóstico sem dados sensíveis: '+JSON.stringify(diagnostics));
-}
-
 async function ensureCrmLogin(page){
-  // O carregamento inicial do Appsmith ocorre depois de domcontentloaded.
-  // Nunca preencher credenciais do Supabase se o login interno Magika
-  // não estiver efetivamente visível.
-  const expected='/app/magika-crm/dashboard-6afa7f75524496b7e04efa6a';
-  const marker=page.getByText(/^(Acesso ao Magika CRM|Bem-vindo ao Magika CRM)$/i);
-  let seen=false;
-  try {
-    await expect(marker).toBeVisible({timeout:25000});
-    await expect(page.locator('input[type="email"]').first()).toBeVisible();
-    await expect(page.locator('input[type="password"]').first()).toBeVisible();
-    validateMagikaAppsmithUrl(page.url());
-    seen=true;
-  } catch {
-    seen=false;
-  }
-  const location=new URL(page.url());
-  if(location.pathname!==expected || !seen){
-    const ui=await page.evaluate(()=>({
-      visibleMagikaLoginText:Array.from(document.querySelectorAll('body *'))
-        .some(el=>el.children.length===0 && el.getClientRects().length>0 &&
-          /^(Acesso ao Magika CRM|Bem-vindo ao Magika CRM)$/i.test((el.textContent||'').trim())),
-      visibleEmailField:Boolean(document.querySelector('input[type="email"]')?.getClientRects().length),
-      visiblePasswordField:Boolean(document.querySelector('input[type="password"]')?.getClientRects().length),
-      buttonCount:Array.from(document.querySelectorAll('button,[role="button"]'))
-        .filter(el=>el.getClientRects().length>0).length,
-      appsmithSignInText:Boolean(document.body?.innerText?.includes('Sign in to Vinicius Alvino'))
-    }));
-    throw new Error('PRECHECK_APPSMITH_LOGIN_GATE: não foi possível confirmar o login interno do Magika após aguardar a renderização; nenhuma credencial preenchida. Página: '+
-      location.origin+location.pathname+'; diagnóstico estrutural: '+JSON.stringify(ui));
-  }
+  validateMagikaAppsmithUrl(page.url());
+  let login;
+  await expect.poll(async()=>{
+    for(const frame of page.frames()){
+      const form=frame.locator('#magika-login');
+      if(await form.isVisible()){login=form;return true;}
+    }
+    return false;
+  },{timeout:25000,message:'PRECHECK_APPSMITH_LOGIN_GATE: formulário interno do Magika indisponível'}).toBe(true);
+  validateMagikaAppsmithUrl(page.url());
+  await expect(login.locator('[type="email"]')).toBeEnabled();
+  return login;
 }
 
 async function signIn(page,role){
@@ -101,10 +54,10 @@ async function signIn(page,role){
   const email=process.env[prefix+'_EMAIL'],pass=process.env[prefix+'_PASSWORD'];
   if(!email||!pass)throw new Error('Secrets da conta de homologação não disponíveis');
   await page.goto(site,{waitUntil:'domcontentloaded'});
-  await ensureCrmLogin(page);
-  const emailInput = page.locator('input[type="email"]:visible').first();
-  const password = page.locator('input[type="password"]:visible').first();
-  const submit = page.getByRole('button', { name: 'Entrar no Magika CRM', exact: true });
+  const login=await ensureCrmLogin(page);
+  const emailInput=login.locator('[type="email"]');
+  const password=login.locator('[type="password"]');
+  const submit=login.getByRole('button',{name:'Entrar no Magika CRM',exact:true});
   await emailInput.pressSequentially(email);
   await emailInput.press('Tab');
   await password.pressSequentially(pass);
@@ -142,10 +95,10 @@ test('Appsmith publicado: entrada exige autenticação sem expor CRM',async({pag
   test.skip(!site,'URL publicada não configurada');
   validateTarget();
   await page.goto(site,{waitUntil:'domcontentloaded'});
-  await ensureCrmLogin(page);
-  await expect(page.locator('input[type="email"]').first()).toBeVisible();
-  await expect(page.locator('input[type="password"]').first()).toBeVisible();
-  await expect(await findLoginAction(page)).toBeVisible();
+  const login=await ensureCrmLogin(page);
+  await expect(login.locator('input[type="email"]')).toBeVisible();
+  await expect(login.locator('input[type="password"]')).toBeVisible();
+  await expect(login.getByRole('button',{name:'Entrar no Magika CRM'})).toBeVisible();
 });
 
 for(const [device,viewport] of [

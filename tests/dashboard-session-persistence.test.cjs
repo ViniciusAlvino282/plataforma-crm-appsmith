@@ -137,15 +137,12 @@ test('UI: restauração pendente só libera login ao concluir',async()=>{
  assert.equal(b.inicializado,true);
  await a.sair();await b.sair();
 });
-test('UI: widgets de login só aparecem após inicialização sem restauração',()=>{
- const path=require('node:path'),fs=require('node:fs');
- const base=path.join(__dirname,'..','pages','Dashboard','widgets');
- for(const name of ['InputPainelEmail','InputPainelSenha','BtnPainelEntrar','TxtPainelSeguro']){
-   const w=JSON.parse(fs.readFileSync(path.join(base,name+'.json'),'utf8'));
-   assert.match(w.isVisible,/PainelSeguro[.]inicializado/);
-   assert.match(w.isVisible,/!PainelSeguro[.]restaurando/);
-   assert.match(w.isVisible,/!PainelSeguro[.]autenticado[(][)]/);
- }
- const status=JSON.parse(fs.readFileSync(path.join(base,'TxtPainelStatus.json'),'utf8'));
- assert.match(status.text,/Verificando sessão/);
+test('UI: login usa o estado reativo e encaminha credenciais apenas ao fluxo existente',()=>{
+ const widget=require('../pages/Dashboard/widgets/LoginMagika.json');
+ assert.match(widget.isVisible,/!PainelSeguro[.]autenticado[(][)]/);
+ assert.match(widget.defaultModel,/PainelSeguro[.]inicializado/);
+ assert.match(widget.defaultModel,/PainelSeguro[.]restaurando/);
+ assert.match(widget.onEntrar,/PainelSeguro[.]entrar\(email[.]trim\(\), password\)/);
+ assert.doesNotMatch(widget.defaultModel,/password|senha/i);
+ assert.match(widget.srcDoc.html,/Verificando sessão/);
 });
