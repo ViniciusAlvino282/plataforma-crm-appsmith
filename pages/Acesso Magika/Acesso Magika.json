@@ -12,7 +12,7 @@
           "detachFromLayout": true,
           "dynamicBindingPathList": [],
           "leftColumn": 0,
-          "minHeight": 1600,
+          "minHeight": 400,
           "parentColumnSpace": 1,
           "parentRowSpace": 1,
           "rightColumn": 1224,

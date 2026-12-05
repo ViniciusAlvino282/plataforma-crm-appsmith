@@ -115,6 +115,7 @@ export default {
                   Array.isArray(gerencial.matriculas_mensais)) dados.relatorios = gerencial;
             } catch (_) { /* Relatórios indisponíveis sem comprometer a sessão. */ }
           }
+          dados.magikaSessionPreferences = this.snapshot?.magikaSessionPreferences;
           this.snapshot = dados;
           agendar();
         } catch (_) {
@@ -155,6 +156,16 @@ export default {
             Array.isArray(gerencial.matriculas_mensais)) dados.relatorios = gerencial;
       } catch (_) { /* Falha dos gráficos não deve negar acesso ao Dashboard. */ }
     }
+    if (typeof Q_Config_Prefs !== 'undefined') {
+      try {
+        const pref = await Q_Config_Prefs.run({accessToken: token});
+        if (['claro','escuro'].includes(pref?.tema) &&
+            ['normal','grande','extra_grande'].includes(pref?.tamanho_fonte)) {
+          dados.magikaSessionPreferences = {tema: pref.tema, tamanho_fonte: pref.tamanho_fonte};
+        }
+      } catch (_) { /* Preferências indisponíveis não bloqueiam o acesso. */ }
+    }
+    if (this.geracao !== geracao || this.accessToken !== token) return null;
     this.snapshot = dados;
     // Apenas refresh token é persistido; access token fica em memória.
     if (typeof resposta.refresh_token === "string" && limite > Date.now()) {
@@ -276,6 +287,7 @@ export default {
               Array.isArray(gerencial.matriculas_mensais)) dados.relatorios = gerencial;
         } catch (_) { /* Mostrar aviso de indisponibilidade de relatórios. */ }
       }
+      dados.magikaSessionPreferences = this.snapshot?.magikaSessionPreferences;
       this.snapshot = dados;
       this.mensagem = "Dados atualizados.";
       return true;

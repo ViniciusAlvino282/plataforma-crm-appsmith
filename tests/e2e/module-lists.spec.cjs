@@ -68,12 +68,15 @@ for (const scenario of scenarios) {
     await openScenario(page,scenario);
     const visible=page.locator('#tableBody tr:visible');
     const search=page.getByRole('searchbox',{name:'Pesquisar registros'});
-    await expect(visible).toHaveCount(25);
-    await expect(page.locator('.pagination-count')).toHaveText('1–25 de 28 registros');
+    await expect(visible).toHaveCount(10);
+    await expect(page.locator('.pagination-count')).toHaveText('1–10 de 28 registros');
 
     await page.getByRole('button',{name:'Próxima'}).click();
-    await expect(visible).toHaveCount(3);
-    await expect(page.locator('.pagination-count')).toHaveText('26–28 de 28 registros');
+    await expect(visible).toHaveCount(10);
+    await expect(page.locator('.pagination-count')).toHaveText('11–20 de 28 registros');
+    await page.getByRole('button',{name:'Próxima'}).click();
+    await expect(visible).toHaveCount(8);
+    await expect(page.locator('.pagination-count')).toHaveText('21–28 de 28 registros');
 
     await search.fill(scenario.prefix+' 028');
     await expect(visible).toHaveCount(1);

@@ -20,7 +20,7 @@ const students = Array.from({length: 53}, (_, i) => {
   };
 });
 
-async function abrirListaDeTeste(page) {
+async function abrirListaDeTeste(page, records=students) {
   await page.setContent('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><style>' +
     source.css + '</style></head><body>' + source.html + '</body></html>');
   await page.evaluate(data => {
@@ -32,26 +32,23 @@ async function abrirListaDeTeste(page) {
       updateModel: async () => {},
       triggerEvent() {}
     };
-  }, students);
+  }, records);
   await page.addScriptTag({ content: source.js });
   await page.evaluate(() => go('students'));
-  await expect(page.locator('#tableBody tr:visible')).toHaveCount(25);
+  await expect(page.locator('#tableBody tr:visible:not(:has(.empty-note))')).toHaveCount(Math.min(records.length,10));
 }
 
-test('53 alunos fictícios: 25 + 25 + 3, sem alterar a origem dos dados', async ({ page }) => {
+test('53 alunos fictícios: cinco páginas de 10 e uma de 3', async ({ page }) => {
   await abrirListaDeTeste(page);
   const visible = () => page.locator('#tableBody tr:visible');
   const next = page.getByRole('button', {name: 'Próxima'});
-  const prev = page.getByRole('button', {name: 'Anterior'});
   await expect(page.locator('.table-result-summary')).toHaveText('53 registros carregados');
-  await expect(page.locator('.pagination-count')).toHaveText('1–25 de 53 registros');
-  await expect(prev).toBeDisabled();
-  await next.click();
-  await expect(visible()).toHaveCount(25);
-  await expect(page.locator('.pagination-count')).toHaveText('26–50 de 53 registros');
-  await next.click();
-  await expect(visible()).toHaveCount(3);
-  await expect(page.locator('.pagination-count')).toHaveText('51–53 de 53 registros');
+  for(let offset=0;offset<53;offset+=10){
+    const end=Math.min(offset+10,53);
+    await expect(visible()).toHaveCount(end-offset);
+    await expect(page.locator('.pagination-count')).toHaveText((offset+1)+'–'+end+' de 53 registros');
+    if(end<53)await next.click();
+  }
   await expect(next).toBeDisabled();
   await visible().last().getByRole('button', {name: /Ver detalhes/}).click();
   await expect(page.locator('#drawerBody h2')).toHaveText('Aluno Teste 053');
@@ -72,10 +69,11 @@ test('pesquisa e filtro encontram aluno fora da primeira página', async ({ page
   await search.fill('');
   await page.locator('#statusFilter').selectOption({label:'Vencido'});
   await expect(page.locator('.table-result-summary')).toHaveText('26 de 53 registros encontrados');
-  await expect(page.locator('#tableBody tr:visible')).toHaveCount(25);
+  await expect(page.locator('#tableBody tr:visible')).toHaveCount(10);
   await page.getByRole('button', {name:'Próxima'}).click();
-  await expect(page.locator('#tableBody tr:visible')).toHaveCount(1);
-  await expect(page.locator('.pagination-count')).toHaveText('26–26 de 26 registros');
+  await page.getByRole('button',{name:'Próxima'}).click();
+  await expect(page.locator('#tableBody tr:visible')).toHaveCount(6);
+  await expect(page.locator('.pagination-count')).toHaveText('21–26 de 26 registros');
 });
 
 test('ordenação decrescente preserva a ação do aluno correto', async ({ page }) => {
@@ -188,7 +186,7 @@ test('tabela de alunos permite redimensionar coluna sem afetar pesquisa e ordena
   const after=await header.boundingBox();
   expect(after.width).toBeGreaterThan(before.width+65);
   await page.getByRole('button',{name:'Ordenar por Aluno / E-mail'}).click();
-  await expect(page.locator('#tableBody tr:visible')).toHaveCount(25);
+  await expect(page.locator('#tableBody tr:visible')).toHaveCount(10);
   const orderedWidth=(await table.locator('thead th').first().boundingBox()).width;
   expect(orderedWidth).toBeGreaterThan(before.width+65);
   await page.getByRole('searchbox',{name:'Pesquisar registros'}).fill('Aluno Teste 053');
@@ -197,7 +195,10 @@ test('tabela de alunos permite redimensionar coluna sem afetar pesquisa e ordena
   await page.locator('#tableBody tr:visible .student-name-button').click();
   await expect(page.locator('#drawerBody h2')).toHaveText('Aluno Teste 053');
 });
-test('largura de coluna pode ser ajustada por teclado e mantida entre módulos',async({page})=>{
+test('largura da coluna ajustada por teclado persiste ao trocar de módulo e recarregar',async({page})=>{
+  // Origem sintética interceptada pelo navegador para exercitar localStorage após F5.
+  await page.route('http://crm-fixture.invalid/**',route=>route.fulfill({contentType:'text/html',body:'<!doctype html>'}));
+  await page.goto('http://crm-fixture.invalid/');
   await abrirListaDeTeste(page);
   const header=page.locator('#content .table-wrap table thead th').nth(1);
   const handle=header.locator('.magika-column-resizer');
@@ -211,6 +212,9 @@ test('largura de coluna pode ser ajustada por teclado e mantida entre módulos',
   await page.evaluate(()=>go('students'));
   const restored=(await page.locator('#content .table-wrap table thead th').nth(1).boundingBox()).width;
   expect(Math.abs(restored-resized)).toBeLessThan(3);
+  await page.reload();
+  await abrirListaDeTeste(page);
+  expect(Math.abs((await header.boundingBox()).width-resized)).toBeLessThan(3);
 });
 test('prévia do Dashboard também permite ajustar a largura das colunas',async({page})=>{
   await abrirListaDeTeste(page);
@@ -220,4 +224,35 @@ test('prévia do Dashboard também permite ajustar a largura das colunas',async(
   await table.locator('.magika-column-resizer').first().focus();
   await page.keyboard.press('ArrowRight');
   await expect(table.locator('colgroup col')).toHaveCount(5);
+});
+
+for(const count of [0,1,10,11,25]){
+  test('limite de paginação com '+count+' registros',async({page})=>{
+    await abrirListaDeTeste(page,students.slice(0,count));
+    const next=page.getByRole('button',{name:'Próxima'});
+    const visible=page.locator('#tableBody tr:visible:not(:has(.empty-note))');
+    const pages=Math.max(1,Math.ceil(count/10));
+    for(let index=0;index<pages;index++){
+      await expect(visible).toHaveCount(Math.min(10,count-index*10));
+      if(index<pages-1)await next.click();
+    }
+    await expect(next).toBeDisabled();
+  });
+}
+
+test('texto longo, valor nulo e detalhes no desktop e mobile',async({page})=>{
+  const longName='Aluno com nome longo '+ 'Referência extensa '.repeat(15).trim();
+  const longCourse='Curso '+ 'Categoria de referência '.repeat(12).trim();
+  await abrirListaDeTeste(page,[{...students[0],nome:longName,telefone:null,curso:longCourse}]);
+  const row=page.locator('#tableBody tr:visible');
+  const name=row.locator('.student-name-button');
+  await expect(row.locator('td').first()).toHaveAttribute('title',new RegExp(longName));
+  expect(await name.evaluate(e=>e.scrollWidth>e.clientWidth)).toBe(true);
+  await name.click();
+  await expect(page.locator('#drawerBody')).toContainText(longCourse);
+  await expect(page.locator('#drawerBody').locator('.detail-card').filter({hasText:'Telefone'})).toHaveText('Telefone—');
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({width:390,height:844});
+  await name.click();
+  await expect(page.locator('#drawerBody h2')).toHaveText(longName);
 });
