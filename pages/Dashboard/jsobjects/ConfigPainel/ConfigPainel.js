@@ -809,6 +809,56 @@ async requisicaoConteudoCurso(rota, corpo, token) {
     return result;
   },
 
+  // Marcos: somente RPCs autenticadas; nenhuma chamada ao worker.
+  async executarMarcoNotificacao(pedido) {
+    const base={requestId:String(pedido?.requestId||''),acao:String(pedido?.acao||'')};
+    if(!this.autorizado())return {...base,ok:false,codigo:'42501',mensagem:'Sessão não autorizada.'};
+    const token=PainelSeguro.accessToken,geracao=this.geracao;
+    const admin=PainelSeguro.perfil==='administrador';
+    const atual=()=>this.geracao===geracao&&this.autorizado()&&PainelSeguro.accessToken===token;
+    const uuid=id=>typeof id==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(id);
+    const invalid=()=>Object.assign(new Error('Parâmetros inválidos'),{code:'22023'});
+    try {
+      let result,alterado=false;
+      if(base.acao==='salvar'){
+        const d=pedido.dados||{},id=d.id||null,rev=d.revisao??null;
+        if((id!==null&&(!uuid(id)||!Number.isSafeInteger(rev)||rev<1))||(id===null&&rev!==null)||typeof d.nome!=='string'||!d.nome.trim()||d.nome.trim().length>120||!Number.isInteger(d.antecedencia_max)||d.antecedencia_max<1||d.antecedencia_max>365||!Array.isArray(d.dias)||d.dias.some(n=>!Number.isInteger(n)||n<1||n>d.antecedencia_max)||typeof d.ativo!=='boolean'||(d.ativo&&!d.dias.length)||(d.mensagem_personalizada!==null&&(typeof d.mensagem_personalizada!=='string'||!d.mensagem_personalizada.trim()||d.mensagem_personalizada.length>4000)))throw invalid();
+        result=await this.requisicaoConteudoCurso('crm_marco_notificacao_salvar',{p_id:id,p_revisao:rev,p_nome:d.nome.trim(),p_antecedencia:d.antecedencia_max,p_dias:[...new Set(d.dias)].sort((a,b)=>a-b),p_mensagem:d.mensagem_personalizada,p_ativo:d.ativo},token);
+        alterado=true;
+      }else if(base.acao==='excluir'){
+        if(!admin)throw Object.assign(new Error('Acesso negado'),{code:'42501'});
+        if(!uuid(pedido.id)||!Number.isSafeInteger(pedido.revisao)||pedido.revisao<1)throw invalid();
+        result=await this.requisicaoConteudoCurso('crm_marco_notificacao_excluir',{p_id:pedido.id,p_revisao:pedido.revisao},token);
+        alterado=true;
+      }else if(base.acao==='historico'){
+        if(!admin)throw Object.assign(new Error('Acesso negado'),{code:'42501'});
+        if(!uuid(pedido.id))throw invalid();
+        result=await this.requisicaoConteudoCurso('crm_marco_notificacao_historico',{p_id:pedido.id},token);
+        if(!atual())return null;
+        if(!Array.isArray(result))throw new Error('Formato inválido');
+        return {...base,ok:true,historico:result,marcoId:pedido.id,mensagem:'Histórico consultado.'};
+      }else if(base.acao!=='listar')throw invalid();
+      if(!atual())return null;
+      if(alterado&&(!uuid(result?.id)||!Number.isSafeInteger(result?.revisao)))throw new Error('Confirmação inválida');
+      let lista;
+      try{
+        lista=await this.requisicaoConteudoCurso('crm_marcos_notificacao_listar',{},token);
+        if(!Array.isArray(lista)||lista.some(m=>!uuid(m?.id)||!Array.isArray(m.dias)||!Number.isSafeInteger(m.revisao)))throw new Error('Formato inválido');
+      }catch(e){
+        if(!atual())return null;
+        if(alterado)return {...base,ok:true,recarregar:true,mensagem:'Alteração confirmada pelo servidor. Recarregue a lista antes de editar novamente.'};
+        throw e;
+      }
+      if(!atual())return null;
+      return {...base,ok:true,lista,mensagem:alterado?'Alteração confirmada pelo servidor.':'Marcos consultados.'};
+    }catch(e){
+      if(!atual())return null;
+      const codigo=this.codigoErroRpc(e);
+      const mensagem=codigo==='PGRST202'||codigo==='404'?'RPC de marcos indisponível neste ambiente. Aguardando implantação homologada.':codigo==='40001'?'Marco alterado por outra sessão. Recarregue antes de editar.':codigo==='42501'?'Acesso negado.':codigo==='22023'?'Verifique os dados do marco.':'Não foi possível confirmar a operação. Recarregue antes de tentar novamente.';
+      return {...base,ok:false,codigo,mensagem};
+    }
+  },
+
   async carregarConteudoCurso(cursoId) {
     if(!this.autorizado()||!cursoId){
       this.cursoConteudoSituacao="erro";
