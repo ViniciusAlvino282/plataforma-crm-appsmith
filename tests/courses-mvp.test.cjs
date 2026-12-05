@@ -370,8 +370,8 @@ test('Navegação F5: restaura somente o ID do curso, aba e módulos, sem creden
 test('Restauracao F5: rota chega depois do perfil sem perder tentativa de retorno',async()=>{
  for(const d of ['srcDoc','uncompiledSrcDoc']){
   const js=widget[d].js;
-  assert.doesNotMatch(js,/if\(!route\|\|!pages\[route\.page\]\)\{magikaRouteRestored=true;return\}/);
-  assert.match(js,/if\(!route\|\|!pages\[route\.page\]\)return;/);
+  assert.doesNotMatch(js,/if\(!route\|\|!Object\.hasOwn\(pages,route\.page\)\)\{magikaRouteRestored=true;return\}/);
+  assert.match(js,/if\(!route\|\|!Object\.hasOwn\(pages,route\.page\)\)return;/);
   assert.match(js,/window\.appsmith\?\.model\?\.magikaSavedRoute/);
   assert.match(js,/function magikaHistoryPush\(\)\{\n if\(magikaHistoryRestoring\)return;[\s\S]*?magikaRouteRestored=true;\n magikaSaveRoute\(\);/);
   const fn=js.slice(js.indexOf('function magikaReadRoute(model){'),js.indexOf('let magikaHistoryRestoring=',js.indexOf('function magikaReadRoute(model){')));
@@ -380,9 +380,9 @@ test('Restauracao F5: rota chega depois do perfil sem perder tentativa de retorn
    'let magikaRouteRestored=state.restored,magikaRouteLoadRequested=state.loadRequested;'+
    "let current='overview',courseEditorOpen=false,courseDraft=null,courseDirty=false,"+
    "courseManagerTab='gerais',courseExpandedModules=[],courseItemEditingId='',courseContentType='',courseItemModulePreset='',courseItemEditorOpen=false;const pages={overview:{},courses:{}};"+
-   "function magikaReadRoute(m){return m.magikaSavedRoute||null}"+
+   "function settingsPage(page){return page.startsWith('settings')}"+"function magikaReadRoute(m){return m.magikaSavedRoute||null}"+
    fn.slice(fn.indexOf('async function magikaResumeRoute(model){'))+
-   'return magikaResumeRoute({magikaSavedRoute:saved}).then(()=>'+
+   'return magikaResumeRoute({perfil:coursePanel.perfil,magikaSavedRoute:saved}).then(()=>'+
    '({restored:magikaRouteRestored,loadRequested:magikaRouteLoadRequested,current,courseEditorOpen,courseDraft,courseManagerTab}));');
   const calls=[];
   const win={appsmith:{updateModel:async({courseId})=>{await Promise.resolve();calls.push(courseId);},triggerEvent:name=>calls.push(name)}};

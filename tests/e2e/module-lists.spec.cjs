@@ -241,7 +241,7 @@ test('Cursos: F5 restaura curso autenticado, aba e módulos expandidos',async({p
  await page.setContent('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><style>'+
    widget.css+'</style></head><body>'+widget.html+'</body></html>');
  await page.evaluate(route=>{
-  window.appsmith={model:{magikaSavedRoute:route,
+  window.appsmith={model:{perfil:'operador',magikaSavedRoute:route,
    dashboard:[],students:[],courses:[],access:[],accessUpcoming:[],payments:[],groups:[],
    notifications:[],operations:[],coursePanel:{
     perfil:'operador',lista:[{id:'curso-reload-1',nome:'Curso pós F5',formato:'turma'}],

@@ -35,8 +35,7 @@ async function mountLogin(page){
       async(key,value)=>{storage[key]=value;},async key=>{delete storage[key];});
     let active=create();
     let onChange=()=>{};
-    let hostHeight;
-    const state=()=>({ready:active.inicializado,restoring:active.restaurando,loading:active.carregando,message:active.mensagem,hostHeight});
+    const state=()=>({ready:active.inicializado,restoring:active.restaurando,loading:active.carregando,message:active.mensagem});
     const publish=()=>{window.appsmith.model=state();onChange(window.appsmith.model);};
     const invoke=new Function('PainelSeguro','email','password','return '+action.slice(2,-2));
     window.appsmith={mode:"DEPLOYED",model:state(),onReady:cb=>cb(),onModelChange:cb=>{onChange=cb;},
@@ -48,7 +47,6 @@ async function mountLogin(page){
       }
     };
     window.crmTest={
-      resizeHost:height=>{hostHeight=height;publish();},
       restore:async()=>{active=create();const restoring=active.restaurar();publish();await restoring;publish();},
       logout:async()=>{await active.sair();publish();},
       getState:()=>({authenticated:active.autenticado(),snapshot:active.snapshot,
@@ -94,88 +92,46 @@ test('login mobile: erro seguro, foco e senha limpa',async({page})=>{
   await page.getByRole('button',{name:'Mostrar senha'}).click();
   await expect(page.getByLabel('Senha',{exact:true})).toHaveAttribute('type','text');
 });
-test('login: export autocontido inclui exatamente o WebP aprovado',()=>{
-  const encoded=fs.readFileSync(path.join(__dirname,'../../login-hero.webp')).toString('base64');
+test('login: logotipo autocontido no formulário e na verificação de sessão',()=>{
   const logo=fs.readFileSync(path.join(__dirname,'../../magika-logo.png')).toString('base64');
   for(const source of [login.srcDoc,login.uncompiledSrcDoc]){
-    expect(source.html.match(/class="login-logo" alt="" src="([^"]+)"/)?.[1]).toBe('data:image/png;base64,'+logo);
-    expect(source.html.match(/class="login-hero" src="([^"]+)"/)?.[1]).toBe('data:image/webp;base64,'+encoded);
+    const images=[...source.html.matchAll(/class="login-logo" alt="" src="([^"]+)"/g)].map(match=>match[1]);
+    expect(images.map(src=>src==='data:image/png;base64,'+logo)).toEqual([true,true]);
     expect(source.html).not.toMatch(/<canvas|aura-reference|data-rune|login-orbit/);
     expect(source.js).not.toMatch(/requestAnimationFrame|cancelAnimationFrame/);
   }
 });
 
 for(const [width,height] of [[1366,768],[1920,1080],[360,800],[390,844],[430,932]]){
-  test('composição estática e ambos os temas em '+width+' px',async({page,context})=>{
+  test('login responsivo nos dois temas em '+width+' px',async({page,context})=>{
     await page.setViewportSize({width,height});
     await page.emulateMedia({colorScheme:'light'});
     await context.setOffline(true);
     await mountLogin(page);
+    await expect(page.locator('#session-check')).toBeVisible();
     await page.evaluate(()=>crmTest.restore());
-    await expect(page.locator('.login-logo')).toBeVisible();
-    const logo=page.locator('.login-logo');
-    expect(await logo.evaluate(async img=>{
-      await img.decode();
-      const canvas=document.createElement('canvas');
-      canvas.width=img.naturalWidth;
-      canvas.height=img.naturalHeight;
-      const context=canvas.getContext('2d');
-      context.drawImage(img,0,0);
-      return [img.naturalWidth,img.naturalHeight,context.getImageData(0,0,1,1).data[3],getComputedStyle(img).objectFit];
-    })).toEqual([312,305,0,'contain']);
-    const hero=page.locator('.login-hero');
-    expect(await hero.evaluate(async img=>{
+    const panel=page.locator('.login-panel');
+    await expect(panel.locator('.login-logo')).toBeVisible();
+    expect(await panel.locator('.login-logo').evaluate(async img=>{
       await img.decode();
       return [img.naturalWidth,img.naturalHeight,getComputedStyle(img).objectFit];
-    })).toEqual([1086,1448,'cover']);
-    await expect(page.locator('.login-slogan')).toHaveText('Gestão integrada.Operações inteligentes.');
-    await expect(page.locator('.login-summary')).toHaveText('Centralize informações, automatize processos e acompanhe resultados.');
-    const [layout,institutional,panel]=await Promise.all(
-      ['.login','.login-institutional','.login-panel'].map(selector=>page.locator(selector).boundingBox()));
-    if(width>=1366){
-      expect(institutional.width/layout.width).toBeCloseTo(.54,2);
-      expect(panel.x).toBeGreaterThan(institutional.x);
-      expect(panel.y).toBe(institutional.y);
-    }else{
-      expect(panel.y).toBeGreaterThanOrEqual(institutional.y+institutional.height-1);
-      expect(panel.width).toBe(institutional.width);
-    }
+    })).toEqual([312,305,'contain']);
+    await expect(panel.locator('.login-slogan')).toHaveText('Gestão integrada. Operações inteligentes.');
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-
-    const toggle=page.getByRole('button',{name:'Tema escuro'});
-    const formPanel=page.locator('.login-panel');
-    const colors={
-      claro:{panel:'rgb(247, 243, 252)',field:'rgb(255, 255, 255)'},
-      escuro:{panel:'rgb(28, 21, 40)',field:'rgb(36, 27, 50)'}
-    };
-    for(const theme of ['claro','escuro']){
-      await expect(page.locator('html')).toHaveAttribute('data-theme',theme);
-      await expect(formPanel).toHaveCSS('background-color',colors[theme].panel);
-      await expect(page.getByLabel('E-mail')).toHaveCSS('background-color',colors[theme].field);
-      await expect(page.getByRole('button',{name:'Entrar',exact:true})).toBeEnabled();
-      if(process.env.MAGIKA_LOGIN_CAPTURAS){
-        const file='login-'+width+'-'+theme+'.png';
-        await page.locator('.login').screenshot({path:path.join(process.env.MAGIKA_LOGIN_CAPTURAS,file)});
-      }
-      if(theme==='claro')await toggle.click();
-    }
+    const form=panel.getByRole('button',{name:'Entrar',exact:true});
+    await expect(form).toBeEnabled();
+    await expect(panel).toHaveCSS('background-color','rgb(250, 247, 252)');
+    await panel.getByRole('button',{name:'Ativar tema escuro'}).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme','escuro');
+    await expect(panel).toHaveCSS('background-color','rgb(36, 20, 55)');
+    await expect(form).toBeEnabled();
   });
 }
-test('login acompanha a altura informada pelo host e mantém conteúdo em tela estreita',async({page})=>{
-  await page.setViewportSize({width:1366,height:768});
+
+test('login com altura curta mantém o formulário acessível por rolagem',async({page})=>{
+  await page.setViewportSize({width:360,height:440});
   await mountLogin(page);
   await page.evaluate(()=>crmTest.restore());
-  const login=page.locator('.login');
-  for(const height of [768,600]){
-    await page.evaluate(value=>crmTest.resizeHost(value),height);
-    const size=await login.boundingBox();
-    expect(size.height).toBeLessThanOrEqual(height);
-    expect(size.height).toBeGreaterThanOrEqual(height-20);
-    const summary=await page.locator('.login-summary').boundingBox();
-    expect(summary.y+summary.height).toBeLessThanOrEqual(size.height);
-  }
-  await page.setViewportSize({width:360,height:640});
-  await page.evaluate(()=>crmTest.resizeHost(640));
   const submit=page.getByRole('button',{name:'Entrar',exact:true});
   await submit.scrollIntoViewIfNeeded();
   await expect(submit).toBeInViewport();

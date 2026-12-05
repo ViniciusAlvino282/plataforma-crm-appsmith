@@ -804,6 +804,7 @@ async requisicaoConteudoCurso(rota, corpo, token) {
     if(!response.ok){
       const error=new Error(String(result?.message||"Falha na API"));
       error.code=String(result?.code||response.status);
+      error.details=typeof result?.details==='string'?result.details:'';
       throw error;
     }
     return result;
@@ -818,9 +819,35 @@ async requisicaoConteudoCurso(rota, corpo, token) {
     const atual=()=>this.geracao===geracao&&this.autorizado()&&PainelSeguro.accessToken===token;
     const uuid=id=>typeof id==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(id);
     const invalid=()=>Object.assign(new Error('Parâmetros inválidos'),{code:'22023'});
+    const revisao=valor=>Number.isSafeInteger(valor)&&valor>0;
+    const hora=valor=>typeof valor==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(valor);
+    const horaServidor=valor=>typeof valor==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d:00$/.test(valor);
     try {
       let result,alterado=false;
-      if(base.acao==='salvar'){
+      if(base.acao==='horarios'||base.acao==='salvar-horarios'){
+        let params={};
+        if(base.acao==='salvar-horarios'){
+          const d=pedido.dados||{};
+          if(!revisao(d.revisao)||!hora(d.horario_padrao)||!hora(d.janela_inicio)||!hora(d.janela_fim)||typeof d.janela_ativa!=='boolean')throw invalid();
+          params={p_revisao:d.revisao,p_horario:d.horario_padrao,p_janela:d.janela_ativa,p_inicio:d.janela_inicio,p_fim:d.janela_fim};
+        }
+        const rpc=base.acao==='horarios'?'crm_marcos_horarios_consultar':'crm_marcos_horarios_salvar';
+        result=await this.requisicaoConteudoCurso(rpc,params,token);
+        if(!atual())return null;
+        if(!revisao(result?.revisao)||!horaServidor(result.horario_padrao)||!horaServidor(result.janela_inicio)||!horaServidor(result.janela_fim)||typeof result.janela_ativa!=='boolean')throw new Error('Formato inválido');
+        return {...base,ok:true,horarios:result,mensagem:base.acao==='horarios'?'Horários consultados.':'Horários salvos.'};
+      }else if(base.acao==='simular'){
+        if(typeof pedido.dia!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(pedido.dia))throw invalid();
+        result=await this.requisicaoConteudoCurso('crm_marcos_notificacao_simular',{p_dia:pedido.dia},token);
+        if(!atual())return null;
+        if(!Array.isArray(result)||result.some(item=>!uuid(item?.marco_id)||typeof item.marco_nome!=='string'||!Number.isFinite(Date.parse(item.horario))||!revisao(item.dias_restantes)||!revisao(item.acessos)||!['previsto','conflito','horario_passado'].includes(item.estado)||!['personalizado','modelo_ativo','texto_padrao'].includes(item.origem_modelo)))throw new Error('Formato inválido');
+        return {...base,ok:true,previa:result,dia:pedido.dia,mensagem:'Prévia consultada. Nenhuma notificação foi enviada.'};
+      }else if(base.acao==='salvar-horario-marco'){
+        const d=pedido.dados||{};
+        if(!uuid(d.id)||!revisao(d.revisao)||(d.horario!==null&&!hora(d.horario)))throw invalid();
+        result=await this.requisicaoConteudoCurso('crm_marco_notificacao_horario_salvar',{p_id:d.id,p_revisao:d.revisao,p_horario:d.horario},token);
+        alterado=true;
+      }else if(base.acao==='salvar'){
         const d=pedido.dados||{},id=d.id||null,rev=d.revisao??null;
         if((id!==null&&(!uuid(id)||!Number.isSafeInteger(rev)||rev<1))||(id===null&&rev!==null)||typeof d.nome!=='string'||!d.nome.trim()||d.nome.trim().length>120||!Number.isInteger(d.antecedencia_max)||d.antecedencia_max<1||d.antecedencia_max>365||!Array.isArray(d.dias)||d.dias.some(n=>!Number.isInteger(n)||n<1||n>d.antecedencia_max)||typeof d.ativo!=='boolean'||(d.ativo&&!d.dias.length)||(d.mensagem_personalizada!==null&&(typeof d.mensagem_personalizada!=='string'||!d.mensagem_personalizada.trim()||d.mensagem_personalizada.length>4000)))throw invalid();
         result=await this.requisicaoConteudoCurso('crm_marco_notificacao_salvar',{p_id:id,p_revisao:rev,p_nome:d.nome.trim(),p_antecedencia:d.antecedencia_max,p_dias:[...new Set(d.dias)].sort((a,b)=>a-b),p_mensagem:d.mensagem_personalizada,p_ativo:d.ativo},token);
@@ -854,8 +881,9 @@ async requisicaoConteudoCurso(rota, corpo, token) {
     }catch(e){
       if(!atual())return null;
       const codigo=this.codigoErroRpc(e);
-      const mensagem=codigo==='PGRST202'||codigo==='404'?'RPC de marcos indisponível neste ambiente. Aguardando implantação homologada.':codigo==='40001'?'Marco alterado por outra sessão. Recarregue antes de editar.':codigo==='42501'?'Acesso negado.':codigo==='22023'?'Verifique os dados do marco.':'Não foi possível confirmar a operação. Recarregue antes de tentar novamente.';
-      return {...base,ok:false,codigo,mensagem};
+      const mensagem=codigo==='PGRST202'||codigo==='404'?'RPC de marcos indisponível neste ambiente. Aguardando implantação homologada.':codigo==='40001'?'Marco alterado por outra sessão. Recarregue antes de editar.':codigo==='42501'?'Acesso negado.':codigo==='22023'||codigo==='22007'||codigo==='22008'?'Verifique os dias, horários e a compatibilidade com a janela de envio.':'Não foi possível confirmar a operação. Recarregue antes de tentar novamente.';
+      const detalhe=base.acao==='salvar-horarios'&&codigo==='22023'&&e.details?' Marcos incompatíveis: '+e.details:'';
+      return {...base,ok:false,codigo,mensagem:mensagem+detalhe};
     }
   },
 
