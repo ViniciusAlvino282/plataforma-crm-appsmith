@@ -836,6 +836,12 @@ async requisicaoConteudoCurso(rota, corpo, token) {
         if(!atual())return null;
         if(!revisao(result?.revisao)||!horaServidor(result.horario_padrao)||!horaServidor(result.janela_inicio)||!horaServidor(result.janela_fim)||typeof result.janela_ativa!=='boolean')throw new Error('Formato inválido');
         return {...base,ok:true,horarios:result,mensagem:base.acao==='horarios'?'Horários consultados.':'Horários salvos.'};
+      }else if(base.acao==='consultar-operacao'){
+        if(typeof pedido.dia!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(pedido.dia))throw invalid();
+        result=await this.requisicaoConteudoCurso('crm_marcos_notificacao_operacao',{p_dia:pedido.dia},token);
+        if(!atual())return null;
+        if(!['legado','marcos','pausado'].includes(result?.modo)||!Array.isArray(result.oportunidades)||result.oportunidades.some(o=>!revisao(o?.acessos)||!Array.isArray(o?.decisao?.considerados)))throw new Error('Formato inválido');
+        return {...base,ok:true,operacao:result,dia:pedido.dia,mensagem:'Operação consultada.'};
       }else if(base.acao==='simular'){
         if(typeof pedido.dia!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(pedido.dia))throw invalid();
         result=await this.requisicaoConteudoCurso('crm_marcos_notificacao_simular',{p_dia:pedido.dia},token);

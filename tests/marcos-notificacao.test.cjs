@@ -71,3 +71,18 @@ test('indisponibilidade, sessão ausente e erro de contrato ficam explícitos',a
   config.requisicaoConteudoCurso=()=>null;
   assert.equal((await config.executarMarcoNotificacao({acao:'horarios'})).ok,false);
 });
+
+test('operação registrada usa a sessão e preserva indisponibilidade',async()=>{
+  const painel={accessToken:'sessao-sintetica',perfil:'operador'};
+  const config=load(painel);
+  config.autorizado=()=>true;
+  const pedido={acao:'consultar-operacao',dia:'2027-01-15'};
+  const operacao={modo:'marcos',oportunidades:[{estado:'resultado_indeterminado',acessos:1,decisao:{considerados:[{marco_id:marcoId}]}}]};
+  config.requisicaoConteudoCurso=async(...args)=>{
+    assert.deepEqual(args,['crm_marcos_notificacao_operacao',{p_dia:pedido.dia},painel.accessToken]);
+    return operacao;
+  };
+  assert.deepEqual((await config.executarMarcoNotificacao(pedido)).operacao,operacao);
+  config.requisicaoConteudoCurso=async()=>{throw Object.assign(new Error(),{code:'PGRST202'});};
+  assert.equal((await config.executarMarcoNotificacao(pedido)).codigo,'PGRST202');
+});

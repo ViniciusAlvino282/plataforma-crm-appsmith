@@ -24,6 +24,14 @@ test('marcos: consulta horários e mostra somente a projeção retornada pelo se
           resultado.dia=dia;
           resultado.previa=[{marco_nome:'D-2 sintético',horario:dia+'T11:00:00Z',dias_restantes:2,acessos:1,estado:'conflito',origem_modelo:'personalizado'}];
         }
+        if(acao==='consultar-operacao'){
+          resultado.dia=dia;
+          resultado.operacao={modo:'marcos',oportunidades:[
+            {marco_id:'marco-1',marco_nome:'D-2 confirmado',estado:'enviada',acessos:1,decisao:{considerados:[{marco_id:'marco-1'},{marco_id:'marco-2'}]}},
+            {marco_id:'marco-2',estado:'encerrada',motivo:'janela_encerrada',acessos:2,decisao:{considerados:[{marco_id:'marco-2'}]}},
+            {marco_id:'marco-3',estado:'resultado_indeterminado',acessos:1,decisao:{considerados:[{marco_id:'marco-3'}]}}
+          ]};
+        }
         model.magikaMarcoResult=resultado;
         onModelChange(model);
       }
@@ -41,4 +49,10 @@ test('marcos: consulta horários e mostra somente a projeção retornada pelo se
   await expect(section.getByText(/D-2 sintético/)).toBeVisible();
   await expect(section.getByText(/Conflito sem resolução/)).toBeVisible();
   await expect(section.getByText(/Mensagem personalizada/)).toBeVisible();
+  await section.getByRole('button',{name:'Consultar operação'}).click();
+  await expect(section.getByText('Geração por marcos ativa')).toBeVisible();
+  await expect(section.getByText(/Conflito resolvido/)).toBeVisible();
+  await expect(section.getByText(/Encerrada sem envio.*Janela encerrada/)).toBeVisible();
+  await expect(section.getByText(/Resultado indeterminado/)).toBeVisible();
+  await expect(section.getByText('D-2 sintético')).toBeVisible();
 });
