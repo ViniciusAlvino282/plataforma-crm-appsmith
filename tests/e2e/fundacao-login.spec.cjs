@@ -81,19 +81,9 @@ test('FX-03: duas contas, preferências distintas, F5 e logout com o controlador
 });
 test('login mobile: erro seguro, foco e senha limpa',async({page})=>{
   await page.setViewportSize({width:390,height:800});
-  await page.emulateMedia({reducedMotion:'reduce'});
   await mountLogin(page);
   await page.evaluate(()=>crmTest.restore());
-  await expect(page.getByAltText('Logo Magika CRM')).toBeVisible();
-  await expect(page.locator('.login-art')).toHaveClass(/has-art/);
-  await expect(page.locator('.login-hat')).toBeVisible();
-  expect(await page.locator('.login-hat').evaluate(img=>img.complete && img.naturalWidth>0)).toBe(true);
-  await expect(page.locator('.aura-fallback')).toBeVisible();
-  await expect(page.locator('.login-aura')).toBeVisible();
-  const before=await page.locator('[data-rune]').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('transform')));
-  await page.waitForTimeout(250);
-  expect(await page.locator('[data-rune]').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('transform')))).toEqual(before);
-  expect(await page.locator('.login').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length)).toBe(1);
+  await expect(page.getByRole('heading',{name:'Acesse sua conta'})).toBeVisible();
   await submit(page,'operador@example.invalid','senha-errada');
   await expect(page.locator('#login-feedback')).toContainText(/credenciais|e-mail|senha/i);
   expect(await page.evaluate(()=>crmTest.getState().authenticated)).toBe(false);
@@ -101,25 +91,61 @@ test('login mobile: erro seguro, foco e senha limpa',async({page})=>{
   await page.getByRole('button',{name:'Mostrar senha'}).click();
   await expect(page.getByLabel('Senha',{exact:true})).toHaveAttribute('type','text');
 });
-test('login: arte embutida, sequência rúnica e composição sem corte',async({page})=>{
-  await page.setViewportSize({width:1366,height:522});
-  await mountLogin(page);
-  await page.evaluate(()=>crmTest.restore());
-  await expect(page.locator('.login-art')).toHaveClass(/has-art/);
-  await expect(page.locator('.login-hat')).toBeVisible();
-  expect(await page.locator('.login-hat').evaluate(img=>img.src.startsWith('data:image/webp;base64,') && img.naturalWidth>0)).toBe(true);
-  expect((await page.locator('[data-rune]').evaluateAll(nodes=>nodes.map(n=>n.dataset.rune))).join('')).toBe('ᛗᚨᚷᛁᚲᚨ');
-  expect(await page.locator('.login').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length)).toBe(2);
-  const brand=await page.locator('.login-brand').boundingBox();
-  const form=await page.locator('#magika-login').boundingBox();
-  expect(brand.y).toBeGreaterThanOrEqual(0);
-  expect(form.y+form.height).toBeLessThanOrEqual(522);
-  await page.setViewportSize({width:390,height:800});
-  const art=await page.locator('.login-art').boundingBox();
-  const heading=await page.locator('#login-heading').boundingBox();
-  expect(art.y+art.height).toBeLessThanOrEqual(heading.y+1);
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+test('login: export autocontido inclui exatamente o WebP aprovado',()=>{
+  const encoded=fs.readFileSync(path.join(__dirname,'../../login-hero.webp')).toString('base64');
+  for(const source of [login.srcDoc,login.uncompiledSrcDoc]){
+    expect(source.html.match(/class="login-hero" src="([^"]+)"/)?.[1]).toBe('data:image/webp;base64,'+encoded);
+    expect(source.html).not.toMatch(/<canvas|aura-reference|data-rune|login-orbit/);
+    expect(source.js).not.toMatch(/requestAnimationFrame|cancelAnimationFrame/);
+  }
 });
+
+for(const [width,height] of [[1366,768],[1920,1080],[360,800],[390,844],[430,932]]){
+  test('composição estática e ambos os temas em '+width+' px',async({page,context})=>{
+    await page.setViewportSize({width,height});
+    await page.emulateMedia({colorScheme:'light'});
+    await context.setOffline(true);
+    await mountLogin(page);
+    await page.evaluate(()=>crmTest.restore());
+    await expect(page.locator('.login-logo')).toBeVisible();
+    const hero=page.locator('.login-hero');
+    expect(await hero.evaluate(async img=>{
+      await img.decode();
+      return [img.naturalWidth,img.naturalHeight,getComputedStyle(img).objectFit];
+    })).toEqual([1086,1448,'cover']);
+    await expect(page.locator('.login-slogan')).toHaveText('Gestão integrada.Operações inteligentes.');
+    await expect(page.locator('.login-summary')).toHaveText('Centralize informações, automatize processos e acompanhe resultados.');
+    const [layout,institutional,panel]=await Promise.all(
+      ['.login','.login-institutional','.login-panel'].map(selector=>page.locator(selector).boundingBox()));
+    if(width>=1366){
+      expect(institutional.width/layout.width).toBeCloseTo(.54,2);
+      expect(panel.x).toBeGreaterThan(institutional.x);
+      expect(panel.y).toBe(institutional.y);
+    }else{
+      expect(panel.y).toBeGreaterThanOrEqual(institutional.y+institutional.height-1);
+      expect(panel.width).toBe(institutional.width);
+    }
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+
+    const toggle=page.getByRole('button',{name:'Tema escuro'});
+    const formPanel=page.locator('.login-panel');
+    const colors={
+      claro:{panel:'rgb(247, 243, 252)',field:'rgb(255, 255, 255)'},
+      escuro:{panel:'rgb(28, 21, 40)',field:'rgb(36, 27, 50)'}
+    };
+    for(const theme of ['claro','escuro']){
+      await expect(page.locator('html')).toHaveAttribute('data-theme',theme);
+      await expect(formPanel).toHaveCSS('background-color',colors[theme].panel);
+      await expect(page.getByLabel('E-mail')).toHaveCSS('background-color',colors[theme].field);
+      await expect(page.getByRole('button',{name:'Entrar',exact:true})).toBeEnabled();
+      if(process.env.MAGIKA_LOGIN_CAPTURAS){
+        const file='login-'+width+'-'+theme+'.png';
+        await page.locator('.login').screenshot({path:path.join(process.env.MAGIKA_LOGIN_CAPTURAS,file)});
+      }
+      if(theme==='claro')await toggle.click();
+    }
+  });
+}
 test('temas e estados mantêm contraste de texto WCAG AA nos pares do painel',async({page})=>{
   await page.setContent('<style>'+dashboard.css+'</style><main class="app"><div class="content"></div></main>');
   const pairs=await page.evaluate(()=>{

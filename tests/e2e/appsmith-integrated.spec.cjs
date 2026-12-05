@@ -57,7 +57,7 @@ async function signIn(page,role){
   const login=await ensureCrmLogin(page);
   const emailInput=login.locator('[type="email"]');
   const password=login.locator('[type="password"]');
-  const submit=login.getByRole('button',{name:'Entrar no Magika CRM',exact:true});
+  const submit=login.getByRole('button',{name:'Entrar',exact:true});
   await emailInput.pressSequentially(email);
   await emailInput.press('Tab');
   await password.pressSequentially(pass);
@@ -98,7 +98,7 @@ test('Appsmith publicado: entrada exige autenticação sem expor CRM',async({pag
   const login=await ensureCrmLogin(page);
   await expect(login.locator('input[type="email"]')).toBeVisible();
   await expect(login.locator('input[type="password"]')).toBeVisible();
-  await expect(login.getByRole('button',{name:'Entrar no Magika CRM'})).toBeVisible();
+  await expect(login.getByRole('button',{name:'Entrar',exact:true})).toBeVisible();
 });
 
 for(const [device,viewport] of [
